@@ -50,11 +50,12 @@ public final class CookieJar implements Serializable {
         c.name = parts[0].substring(0, eq).trim();
         c.value = parts[0].substring(eq + 1).trim();
         c.domain = host == null ? "" : host;
+        c.hostOnly = true;   // until a Domain attribute of its own domain says otherwise
         c.path = "/";
         for (int i = 1; i < parts.length; i++) {
             String a = parts[i].trim();
             String al = a.toLowerCase(Locale.ROOT);
-            if (al.startsWith("domain=")) c.domain = a.substring(7).trim();
+            if (al.startsWith("domain=")) domainAttribute(c, a.substring(7).trim());
             else if (al.startsWith("path=")) c.path = a.substring(5).trim();
             else if (al.equals("secure")) c.secure = true;
             else if (al.startsWith("max-age=")) {
@@ -68,6 +69,27 @@ public final class CookieJar implements Serializable {
             }
         }
         return c.name.isEmpty() ? null : c;
+    }
+
+    /**
+     * Apply a Domain attribute as a browser does: the cookie then goes to the
+     * domain and what is under it. An attribute that is not the host's own
+     * domain, or one of its parent domains, is ignored and the cookie stays the
+     * host's alone, so that {@code Domain=com} from any page cannot set a
+     * cookie for every host under {@code com}, and an empty one cannot match
+     * everything.
+     */
+    static void domainAttribute(Cookie c, String attr) {
+        String host = c.domain == null ? "" : c.domain.toLowerCase(Locale.ROOT);
+        String d = attr == null ? "" : attr.toLowerCase(Locale.ROOT);
+        if (d.startsWith(".")) d = d.substring(1);
+        // An address has no subdomains: nothing can be set for it but itself.
+        boolean address = host.matches("[0-9.]+") || host.contains(":");
+        boolean own = !d.isEmpty() && !address && (d.contains(".") || host.equals(d))
+                && (host.equals(d) || host.endsWith("." + d));
+        if (!own) return;
+        c.domain = d;
+        c.hostOnly = false;
     }
 
     /**

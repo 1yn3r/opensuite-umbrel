@@ -24,7 +24,14 @@ public final class EngineGuardian {
         String port = null, key = "", prev = "";
         for (String a : args) {
             if ("-port".equals(prev)) port = a;
-            if (a.startsWith("api.key=")) key = a.substring("api.key=".length());
+            // The key is in the file the engine was given, readable by this user alone.
+            if ("-configfile".equals(prev)) {
+                try {
+                    for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(a))) {
+                        if (line.startsWith("api.key=")) { key = line.substring("api.key=".length()).trim(); break; }
+                    }
+                } catch (Exception unreadable) { /* the engine is killed anyway */ }
+            }
             prev = a;
         }
         Process engine = new ProcessBuilder(args)

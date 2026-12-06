@@ -126,6 +126,23 @@ public final class EngineMappingTest {
             Expect.isTrue(back.get(0).response() == back.get(1).response(),
                     "a restored project holds the pair once too");
         });
+        Harness.test("the engine's API key is written where only its owner can read it", () -> {
+            java.nio.file.Path[] home = { null };
+            try {
+                home[0] = java.nio.file.Files.createTempDirectory("opensuite-keyfile");
+                String file = ZapEngine.writeKeyFile(home[0], "abc123");
+                Expect.equal(java.nio.file.Files.readString(java.nio.file.Path.of(file)), "api.key=abc123\n", "the key, as the engine reads it");
+                java.nio.file.attribute.PosixFileAttributeView posix = java.nio.file.Files.getFileAttributeView(java.nio.file.Path.of(file), java.nio.file.attribute.PosixFileAttributeView.class);
+                if (posix != null) {
+                    Expect.equal(java.nio.file.attribute.PosixFilePermissions.toString(posix.readAttributes().permissions()), "rw-------", "owner alone");
+                }
+                // A second run overwrites it, and says nothing about the first run's key.
+                ZapEngine.writeKeyFile(home[0], "def456");
+                Expect.equal(java.nio.file.Files.readString(java.nio.file.Path.of(file)), "api.key=def456\n", "replaced");
+            } catch (Exception e) { throw new RuntimeException(e); }
+            finally { try { if (home[0] != null) { java.nio.file.Files.deleteIfExists(home[0].resolve(ZapEngine.KEY_FILE)); java.nio.file.Files.deleteIfExists(home[0]); } } catch (Exception ignore) { } }
+        });
+
     }
 
     /** Body size for evidence in the sharing tests, large enough that one copy is unmistakable in the file. */

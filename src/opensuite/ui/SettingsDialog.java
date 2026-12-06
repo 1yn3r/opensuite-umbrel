@@ -701,8 +701,18 @@ public final class SettingsDialog {
         java.util.Properties p = new java.util.Properties();
         try (var r = java.nio.file.Files.newBufferedReader(fc.getSelectedFile().toPath())) { p.load(r); }
         catch (java.io.IOException e) { JOptionPane.showMessageDialog(d, "Could not load: " + e.getMessage(), "Load settings", JOptionPane.ERROR_MESSAGE); return; }
-        for (String k : p.stringPropertyNames()) ctx.settings().set(k, p.getProperty(k));
-        JOptionPane.showMessageDialog(d, "Loaded " + p.size() + " setting(s). Reopen Settings to see them.", "Load settings", JOptionPane.INFORMATION_MESSAGE);
+        // What names the extensions to load at start, and the runtimes to run them
+        // with, stays as it is here: a settings file handed over could otherwise
+        // have the next start run a program of its choosing.
+        int loaded = 0, left = 0;
+        for (String k : p.stringPropertyNames()) {
+            if (k.startsWith("ext.")) { left++; continue; }
+            ctx.settings().set(k, p.getProperty(k));
+            loaded++;
+        }
+        JOptionPane.showMessageDialog(d, "Loaded " + loaded + " setting(s). Reopen Settings to see them."
+                        + (left > 0 ? "\n\n" + left + " extension setting(s) were not loaded: where extensions are loaded from, and what runs them, is set under Settings > Extensions." : ""),
+                "Load settings", JOptionPane.INFORMATION_MESSAGE);
     }
 
     /**

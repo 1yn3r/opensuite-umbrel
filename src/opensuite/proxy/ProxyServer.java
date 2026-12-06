@@ -506,7 +506,10 @@ public class ProxyServer {
         /** Returns true when the connection may be reused for another request. */
         private boolean handlePlain(HttpMessage headMsg, InputStream in, OutputStream out,
                                     boolean secure, HttpService known) throws Exception {
-            HttpMessage request = new HttpMessage(Bytes.concat(headMsg.raw(), readBody(in, headMsg)));
+            byte[] body;
+            try { body = readBody(in, headMsg); }
+            catch (BodyTooLarge e) { writeError(out, "413 Payload Too Large", e.getMessage()); return false; }
+            HttpMessage request = new HttpMessage(Bytes.concat(headMsg.raw(), body));
 
             HttpService svc = known;
             if (svc == null) {
@@ -736,14 +739,16 @@ public class ProxyServer {
             out.flush();
         }
 
-        private void writeError(OutputStream out, String message) {
+        private void writeError(OutputStream out, String message) { writeError(out, "502 Bad Gateway", message); }
+
+        private void writeError(OutputStream out, String status, String message) {
             // "Suppress error messages in browser": the connection is closed with nothing said.
             if (suppressErrors) return;
             try {
                 String body = "<html><body><h2>Open Suite proxy error</h2><p>"
                         + message.replace("<", "&lt;") + "</p></body></html>";
                 byte[] b = Bytes.bytes(body);
-                out.write(Bytes.bytes("HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html\r\n"
+                out.write(Bytes.bytes("HTTP/1.1 " + status + "\r\nContent-Type: text/html\r\n"
                         + "Content-Length: " + b.length + "\r\nConnection: close\r\n\r\n"));
                 out.write(b);
                 out.flush();
@@ -962,12 +967,26 @@ public class ProxyServer {
      *  body is streamed through a small buffer, so a bogus Content-Length or
      *  chunk header from a client costs nothing beyond the bytes that
      *  actually arrive. */
+    /**
+     * Largest request body read whole, in bytes. The head's limit is 1 MiB; a body
+     * is read into memory as a whole, so a client that can reach the listener
+     * would otherwise only have to name a length to take all of it.
+     */
+    static final int MAX_BODY = 256 * 1024 * 1024;
+
+    /** A body over {@link #MAX_BODY}. The message says which limit and how large. */
+    static final class BodyTooLarge extends IOException {
+        BodyTooLarge(long announced) { super("The request body is over the proxy's limit of " + (MAX_BODY / (1024 * 1024))
+                + " MB" + (announced >= 0 ? " (" + announced + " bytes announced)." : ".")); }
+    }
+
     private static byte[] readBody(InputStream in, HttpMessage head) throws IOException {
         String te = head.header("Transfer-Encoding");
         if (te != null && te.toLowerCase(Locale.ROOT).contains("chunked")) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];
             while (true) {
+                if (out.size() > MAX_BODY) throw new BodyTooLarge(-1);
                 ByteArrayOutputStream line = new ByteArrayOutputStream();
                 int c;
                 while ((c = in.read()) >= 0 && c != 10) line.write(c);
@@ -996,6 +1015,7 @@ public class ProxyServer {
         int n;
         try { n = Integer.parseInt(cl.trim()); } catch (Exception e) { return new byte[0]; }
         if (n <= 0) return new byte[0];
+        if (n > MAX_BODY) throw new BodyTooLarge(n);
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int remaining = n;

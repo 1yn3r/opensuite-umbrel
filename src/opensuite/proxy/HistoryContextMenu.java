@@ -21,7 +21,7 @@ import java.util.List;
  */
 public class HistoryContextMenu {
 
-    private final SuiteContext ctx;
+    private SuiteContext ctx;   // set later by a tool whose menu is built before its context is, see context()
     private final JTable table;
     private final HistoryModel model;                               // null: a non-history table, driven by the resolver below
     private final java.util.function.IntFunction<LogEntry> resolver;
@@ -50,6 +50,9 @@ public class HistoryContextMenu {
         this.resolver = resolver;
         this.remover = remover;
     }
+
+    /** Give the menu its context late: the actions read it when they run, not when the menu is built. */
+    public void context(SuiteContext ctx) { this.ctx = ctx; }
 
     /** Repaint after a per-entry change, through the model when there is one. */
     private void refresh() {

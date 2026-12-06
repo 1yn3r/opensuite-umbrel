@@ -97,8 +97,11 @@ public class MessageStore {
             // Notify under the lock so listeners see entries in list order. The
             // entry still carries its bodies here; the offload below moves them
             // to disk a moment later, transparently to every getter.
-            for (Listener l : listeners) l.entryAdded(e);
-            if (evicted != null) for (LogEntry x : evicted) for (Listener l : listeners) l.entryRemoved(x);
+            // Each is told in turn whatever the one before did: a listener that throws
+            // would otherwise take the offload below with it, and the entry would
+            // be in the session and in no file.
+            for (Listener l : listeners) { try { l.entryAdded(e); } catch (RuntimeException ex) { Debug.error("store listener failed on a new entry", ex); } }
+            if (evicted != null) for (LogEntry x : evicted) for (Listener l : listeners) { try { l.entryRemoved(x); } catch (RuntimeException ex) { Debug.error("store listener failed on a removed entry", ex); } }
         }
         // Offload non-audit bodies on the writer thread (audit traffic is memory
         // capped and dropped, so writing it would be wasted). Done outside the

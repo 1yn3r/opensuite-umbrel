@@ -22,6 +22,10 @@ public class Settings implements Serializable {
     // Told the key each time a value changes, so a control elsewhere (the proxy
     // server, a banner) can follow a setting without polling it.
     private transient List<Consumer<String>> listeners = new CopyOnWriteArrayList<>();
+    // Listeners a control keeps alive itself (it holds its own listener, the
+    // store only a weak reference to it), so that a page rebuilt on every open
+    // does not leave a listener behind for each of its controls.
+    private transient List<java.lang.ref.WeakReference<Consumer<String>>> weakListeners = new CopyOnWriteArrayList<>();
 
     public Settings() {
         if (!TEST_STORE) {
@@ -55,7 +59,7 @@ public class Settings implements Serializable {
                 try { prefs.put(key, value); } catch (Exception ignored) {}
             }
         }
-        for (Consumer<String> l : listeners()) l.accept(key);
+        tell(key);
     }
 
     /** Forget a key so reads fall back to the default again. */
@@ -67,7 +71,7 @@ public class Settings implements Serializable {
                 try { prefs.remove(key); } catch (Exception ignored) {}
             }
         }
-        for (Consumer<String> l : listeners()) l.accept(key);
+        tell(key);
     }
 
     /** Every key currently set, including those only in the preferences store. */
@@ -95,6 +99,27 @@ public class Settings implements Serializable {
 
     /** Be told the key whenever a value is set, on the thread that set it. A listener registered by an extension is not kept raw: a stand-in is kept that offers each key to the extension's own thread. */
     public void addListener(Consumer<String> l) { listeners().add(ExtensionCaller.admit(listeners(), Consumer.class, l)); }
+
+    private void tell(String key) {
+        for (Consumer<String> l : listeners()) l.accept(key);
+        for (java.lang.ref.WeakReference<Consumer<String>> r : weakListeners) {
+            Consumer<String> l = r.get();
+            if (l != null) l.accept(key);
+        }
+    }
+
+    /**
+     * Be told as {@link #addListener} does, for as long as something else holds
+     * the listener: the store keeps only a weak reference to it. For a control
+     * that keeps its own listener (in a client property, say), this is the way
+     * not to be retained for the rest of the session once it is discarded.
+     */
+    public void addWeakListener(Consumer<String> l) { if (l != null) weakListeners.add(new java.lang.ref.WeakReference<>(l)); }
+
+    /** Stop being told, for a listener added weakly. */
+    public void removeWeakListener(Consumer<String> l) {
+        weakListeners.removeIf(r -> r.get() == null || r.get() == l);
+    }
 
     /** Stop being told. A listener registered by a short-lived component must
      *  be removed when that component goes, or Settings retains it forever. */

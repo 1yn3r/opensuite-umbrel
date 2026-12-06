@@ -164,9 +164,13 @@ public final class Export {
         b.append("    <").append(tag).append('>').append(xml(value)).append("</").append(tag).append(">\n");
     }
 
+    /** What may not appear in XML 1.0 at all: the control characters other than tab, line feed and carriage return. */
+    private static final java.util.regex.Pattern NOT_XML = java.util.regex.Pattern.compile("[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]");
+
     private static String xml(String s) {
+        // A body holding one of these (a binary response shown as evidence) made the whole file unparsable.
         if (s == null) return "";
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        return NOT_XML.matcher(s).replaceAll("").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     // ---------------- traffic ----------------
@@ -376,6 +380,8 @@ public final class Export {
         File f = fc.getSelectedFile();
         try (PrintWriter w = new PrintWriter(f, StandardCharsets.UTF_8)) {
             w.print(itemsXml(entries, b64.isSelected()));
+            // A PrintWriter swallows its errors: a full disk still "succeeded".
+            if (w.checkError()) throw new java.io.IOException("The file could not be written in full. Is the disk full?");
         } catch (Exception e) {
             JOptionPane.showMessageDialog(parent, "Save failed: " + e.getMessage(), "Save items", JOptionPane.ERROR_MESSAGE);
             return;
@@ -391,6 +397,7 @@ public final class Export {
         if (fc.showSaveDialog(parent) != JFileChooser.APPROVE_OPTION) return;
         try (PrintWriter w = new PrintWriter(fc.getSelectedFile(), StandardCharsets.UTF_8)) {
             w.print(content);
+            if (w.checkError()) throw new java.io.IOException("The file could not be written in full. Is the disk full?");
         } catch (Exception e) {
             JOptionPane.showMessageDialog(parent, "Export failed: " + e.getMessage(),
                     "export", JOptionPane.ERROR_MESSAGE);

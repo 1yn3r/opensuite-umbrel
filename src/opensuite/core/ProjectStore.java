@@ -119,7 +119,7 @@ public final class ProjectStore implements Closeable {
     private static final int MAX_RECORD = 512 * 1024 * 1024;
 
     private final FileChannel ch;
-    private final Path path;
+    private Path path;
     private final Object lock = new Object();
     private long end;
     private volatile boolean dirty;
@@ -158,6 +158,12 @@ public final class ProjectStore implements Closeable {
     /** The file this store is open on. */
     public Path path() { return path; }
 
+    /**
+     * Note that the file was renamed while open (a channel follows the file, not its
+     * name), so {@link #path()} names where it is now.
+     */
+    public void renamedTo(Path newPath) { path = newPath; }
+
     /** Whether {@code file} begins with the project-store magic. */
     public static boolean looksLikeStore(java.io.File file) {
         try (java.io.DataInputStream in = new java.io.DataInputStream(
@@ -188,7 +194,15 @@ public final class ProjectStore implements Closeable {
         c.update(rec.array(), FRAME, plen);
         rec.putInt(0, plen).putInt(4, (int) c.getValue());
         rec.position(0);
-        writeFully(rec, off);
+        try {
+            writeFully(rec, off);
+        } catch (IOException e) {
+            // Partly written or not at all: the next record must go where this
+            // one started, not after the hole it would otherwise have left. A
+            // hole reads as a torn tail, and everything after it would be dropped.
+            synchronized (lock) { if (end == off + FRAME + plen) end = off; }
+            throw e;
+        }
         dirty = true;
         if (type == BODY || type == BODY_Z) synchronized (lock) { cachePut(off, plain); }
         if (type == SNAPSHOT || type == SNAPSHOT_Z) synchronized (lock) { snapshotBytes += FRAME + plen; lastSnapshotBytes = FRAME + plen; }

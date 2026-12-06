@@ -876,7 +876,8 @@ public class TargetTool implements ToolModule {
 
     private void showItem() {
         int row = itemsTable.getSelectedRow();
-        pair.show(row < 0 ? null : itemsModel.at(row));
+        // A view row, which is the model's row only while no filter is on the table.
+        pair.show(row < 0 ? null : itemsModel.at(itemsTable.convertRowIndexToModel(row)));
     }
 
     private void installTreeMenu() {

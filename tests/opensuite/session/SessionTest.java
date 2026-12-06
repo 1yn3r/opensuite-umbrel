@@ -125,5 +125,36 @@ public final class SessionTest {
             sm.beforeSend("repeater", new HttpService("other.org", 80, false), untouched);
             Expect.isNull(untouched.header("Cookie"), "no cookie for an unmatched host");
         });
+        Harness.test("a cookie is the host's own unless a Domain attribute names its own domain", () -> {
+            HttpService a = HttpService.parse("http://a.example.com"), sub = HttpService.parse("http://sub.a.example.com"), other = HttpService.parse("http://b.com");
+            CookieJar jar = new CookieJar();
+            // No Domain attribute: the host alone, not what is under it.
+            jar.updateFrom(a, resp("HTTP/1.1 200 OK\nSet-Cookie: sid=1; Path=/\n\n"));
+            Expect.equal(jar.headerFor(a, get("/", "a.example.com"), null), "sid=1", "sent to the host that set it");
+            Expect.isNull(jar.headerFor(sub, get("/", "sub.a.example.com"), null), "and not to a subdomain of it");
+            // A Domain attribute of its own domain: that domain and what is under it.
+            jar.updateFrom(a, resp("HTTP/1.1 200 OK\nSet-Cookie: wide=2; Domain=example.com; Path=/\n\n"));
+            Expect.equal(jar.headerFor(sub, get("/", "sub.a.example.com"), null), "wide=2", "sent to a subdomain");
+            Expect.equal(jar.headerFor(HttpService.parse("http://other.example.com"), get("/", "other.example.com"), null), "wide=2", "and to a sibling host");
+            Expect.isNull(jar.headerFor(other, get("/", "b.com"), null), "but not to another domain");
+            // One that is not its domain to give: ignored, and the cookie stays the host's own.
+            jar.updateFrom(a, resp("HTTP/1.1 200 OK\nSet-Cookie: tossed=3; Domain=com; Path=/\n\n"));
+            Expect.isNull(jar.headerFor(other, get("/", "b.com"), null), "Domain=com does not reach every host under com");
+            Expect.equal(jar.headerFor(a, get("/", "a.example.com"), null), "sid=1; wide=2; tossed=3", "it is the setting host's own");
+            jar.updateFrom(a, resp("HTTP/1.1 200 OK\nSet-Cookie: stolen=4; Domain=b.com; Path=/\n\n"));
+            Expect.isNull(jar.headerFor(other, get("/", "b.com"), null), "nor one for a domain that is not a parent");
+            jar.updateFrom(a, resp("HTTP/1.1 200 OK\nSet-Cookie: all=5; Domain=; Path=/\n\n"));
+            Expect.isNull(jar.headerFor(other, get("/", "b.com"), null), "nor an empty one, which would match everything");
+            // An address has no subdomains.
+            HttpService local = HttpService.parse("http://127.0.0.1");
+            jar.updateFrom(local, resp("HTTP/1.1 200 OK\nSet-Cookie: here=6; Domain=0.0.127; Path=/\n\n"));
+            Expect.equal(jar.headerFor(local, get("/", "127.0.0.1"), null), "here=6", "kept as the address's own");
+            // Two cookies of one name, one for the host alone and one for the domain: two cookies.
+            Cookie hostOnly = new Cookie("n", "host", "a.example.com", "/", false, 0);
+            hostOnly.hostOnly = true;
+            Cookie wide = new Cookie("n", "wide", "example.com", "/", false, 0);
+            Expect.isTrue(!hostOnly.key().equals(wide.key()), "not one cookie to the jar: " + hostOnly.key().replace("\0", " ") + " and " + wide.key().replace("\0", " "));
+        });
+
     }
 }

@@ -112,7 +112,7 @@ public class PayloadSet extends JPanel {
     }
 
     /** Whether the payloads depend on the value of the position they go into. */
-    public boolean usesBase() { return processor.usesBase(); }
+    public boolean usesBase() { return processor.usesBase() || current().usesBase(); }
 
     /** The processed payloads this set will contribute to an attack. */
     public List<String> payloads() { return payloads(""); }

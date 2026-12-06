@@ -125,15 +125,24 @@ public final class NetworkConfigTest {
             } catch (java.io.IOException e) { throw new IllegalStateException(e); }
         });
 
-        Harness.test("verification is off unless asked for, and then uses a checking context", () -> {
+        Harness.test("verification is on unless asked off, and each way has a context of its own", () -> {
             Settings s = new Settings();
             try {
                 NetworkConfig.bind(s);
-                Expect.isTrue(!NetworkConfig.verifies() && !NetworkConfig.special("a.test"), "off by default, as the reference");
-                javax.net.ssl.SSLContext open = unchecked(() -> NetworkConfig.context("a.test"));
-                s.setBool(NetworkConfig.TLS_VERIFY, true);
+                // On by default: a server that is not who it says is not to be trusted without being told so.
+                Expect.isTrue(NetworkConfig.verifies() && NetworkConfig.special("a.test"), "on by default");
                 javax.net.ssl.SSLContext checking = unchecked(() -> NetworkConfig.context("a.test"));
-                Expect.isTrue(NetworkConfig.verifies() && NetworkConfig.special("a.test") && checking != open, "a context of its own when verifying");
+                javax.net.ssl.SSLHandshakeException untrusted = new javax.net.ssl.SSLHandshakeException("no");
+                untrusted.initCause(new java.security.cert.CertificateException("PKIX path building failed"));
+                Expect.isTrue(HttpClient.tlsHint(untrusted).contains("Verify upstream TLS"), "an untrusted certificate says where that is switched: " + HttpClient.tlsHint(untrusted));
+                javax.net.ssl.SSLHandshakeException oldProtocol = new javax.net.ssl.SSLHandshakeException("No appropriate protocol (protocol is disabled or cipher suites are unavailable)");
+                Expect.isTrue(HttpClient.tlsHint(oldProtocol).contains("Java security policy"), "and a blocked protocol too: " + HttpClient.tlsHint(oldProtocol));
+                s.setBool(NetworkConfig.TLS_VERIFY, false);
+                javax.net.ssl.SSLContext open = unchecked(() -> NetworkConfig.context("a.test"));
+                Expect.isTrue(!NetworkConfig.verifies() && checking != open, "a trusting context when switched off");
+                javax.net.ssl.SSLHandshakeException uncheckedCert = new javax.net.ssl.SSLHandshakeException("no");
+                uncheckedCert.initCause(new java.security.cert.CertificateException("PKIX path building failed"));
+                Expect.isTrue(HttpClient.tlsHint(uncheckedCert).isEmpty(), "while verification is switched off, a certificate failure is the point and needs no advice");
             } finally { s.remove(NetworkConfig.TLS_VERIFY); NetworkConfig.bind(null); }
         });
 
@@ -177,6 +186,29 @@ public final class NetworkConfigTest {
                 NetworkConfig.setHttp2Probe(null);
             }
         });
+        Harness.test("a listener held only by its control is told like any other, until it is off or collected", () -> {
+            Settings s = new Settings();
+            java.util.concurrent.atomic.AtomicInteger told = new java.util.concurrent.atomic.AtomicInteger();
+            java.lang.ref.Reference<?>[] gone = new java.lang.ref.Reference<?>[1];
+            java.util.function.Consumer<String> held = k -> told.incrementAndGet();
+            // The store holds the listener weakly; a reference to it is kept only as a weak one.
+            s.addWeakListener(held);
+            gone[0] = new java.lang.ref.WeakReference<>(held);
+            held = null;
+            for (int i = 0; i < 50 && gone[0].get() != null; i++) { System.gc(); }
+            int before = told.get();
+            s.set("weak.one", "1");
+            if (gone[0].get() == null) Expect.equal(told.get(), before, "not told once collected");
+            else Expect.isTrue(true, "not collected in this run: nothing to check");
+            java.util.function.Consumer<String> kept = k -> told.incrementAndGet();
+            s.addWeakListener(kept);
+            s.set("weak.two", "1");
+            Expect.equal(told.get(), before + 1, "one that is held is told");
+            s.removeWeakListener(kept);
+            s.set("weak.two", "2");
+            Expect.equal(told.get(), before + 1, "and is not, once taken off");
+        });
+
     }
 
     private static HttpMessage response(String head, String body) {

@@ -48,6 +48,8 @@ public class DashboardTool implements ToolModule {
     private static final Color FINISHED_GREEN = Theme.OK;
 
     private SuiteContext ctx;
+    /** Built in the constructor, before there is a context; init() hands it over. */
+    private opensuite.proxy.HistoryContextMenu scanLogMenu;
     /** The shared ZAP scan engine (same instance the passive-rules tab uses). */
     private opensuite.engine.ZapEngine zapEngine() {
         return opensuite.engine.ZapEngine.shared();
@@ -185,6 +187,7 @@ public class DashboardTool implements ToolModule {
         // does nothing. Hand the context to every registered viewer now, so an
         // audit-item, scan or logger request reads the same as any other.
         for (MessageEditor m : editors) m.setContext(ctx);
+        if (scanLogMenu != null) scanLogMenu.context(ctx);   // without this, a right-click in the scan Logger had nothing to act on
         // Let a right-click in the site map or history start a scan through us.
         ctx.setScanLauncher((url, audit) ->
                 startSpiderFor(url, audit, opensuite.engine.ScanConfig.preset("Balanced"), 10));
@@ -629,7 +632,8 @@ public class DashboardTool implements ToolModule {
         Ui.newestFirst(scanLogTable, 0);
         // The same right-click menu the proxy history has: send to Repeater,
         // Intruder, add to scope, copy URL. No delete: the scan owns this log.
-        new opensuite.proxy.HistoryContextMenu(ctx, scanLogTable, scanLogModel::at, null).install();
+        scanLogMenu = new opensuite.proxy.HistoryContextMenu(null, scanLogTable, scanLogModel::at, null);
+        scanLogMenu.install();
         scanReq  = newEditor(MessageEditor.REQUEST);
         scanResp = newEditor(MessageEditor.RESPONSE);
         opensuite.ui.RowSelection.watch(scanLogTable, scanLogModel::at, this::showScanSelected);
@@ -1289,7 +1293,7 @@ public class DashboardTool implements ToolModule {
         Ui.severityColumn(issuesTable, 6);           // Severity column
         Ui.severityIconColumn(issuesTable, 2, 6, 7);  // the issue badge before the issue type
         issuesTable.getSelectionModel().addListSelectionListener(this::onIssueRowSelected);
-        opensuite.ui.IssueMenu.install(issuesTable, ctx, r -> issuesModel.issueAt(issuesTable.convertRowIndexToModel(r)));
+        opensuite.ui.IssueMenu.install(issuesTable, () -> ctx, r -> issuesModel.issueAt(issuesTable.convertRowIndexToModel(r)));
 
         // Newest first, as the reference lists them; the Time column sorts by the moment, not its text.
         javax.swing.table.TableRowSorter<IssueTableModel> sorter = new javax.swing.table.TableRowSorter<>(issuesModel);

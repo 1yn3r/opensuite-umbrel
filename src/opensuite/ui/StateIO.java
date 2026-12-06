@@ -39,6 +39,8 @@ public final class StateIO {
     public static void saveDialog(SuiteContext ctx, java.awt.Component parent) {
         JFileChooser fc = new opensuite.ui.FileChooser();
         fc.setDialogTitle("save state");
+        // Asked about below, once the extension has been added to the name.
+        fc.putClientProperty(opensuite.ui.FileChooser.NO_OVERWRITE_PROMPT, Boolean.TRUE);
         // Reuse the project file this session is bound to; otherwise pre-fill a
         // timestamped name (like the startup "new project" option does), so a
         // temporary session never has to have a name typed from scratch.
@@ -229,28 +231,51 @@ public final class StateIO {
      * Create a new single-file project at {@code file} and bind the session to
      * it, so from now on every exchange is appended to this file as it is
      * recorded and saving is a cheap snapshot flush. Any traffic recorded before
-     * the project was chosen is migrated into the new file.
+     * the project was chosen is migrated into the new file. A file already at
+     * {@code file} is replaced only once the new one is complete: when this
+     * fails, the old file is as it was and the session is as it was.
      */
     public static void bindNew(SuiteContext ctx, File file, SaveOptions options) throws IOException {
         final SaveOptions o = options == null ? SaveOptions.fromSettings(ctx) : options;
         synchronized (SAVE_LOCK) {
-            file.delete();   // a new project starts empty even if the name was reused
-            ProjectStore store = new ProjectStore(file.toPath(), 32L * 1024 * 1024);
+            // A new project starts empty even if the name was reused, but what is
+            // there now is only replaced once the whole of the new file is written:
+            // written in place, a failure part-way (a full disk, most of all while
+            // compacting the project that is open) left no project at all.
+            java.nio.file.Path target = file.toPath();
+            java.nio.file.Path staged = new File(file.getParentFile(), file.getName() + ".replacing").toPath();
+            java.nio.file.Files.deleteIfExists(staged);
+            ProjectStore store = new ProjectStore(staged, 32L * 1024 * 1024);
             List<LogEntry> migrated = new ArrayList<>();
-            for (LogEntry e : ctx.store().all()) {
-                boolean drop = !o.keepAuditBodies && opensuite.core.ProjectOptions.AUDIT_TOOL.equals(e.tool());
-                LogEntry rec = e.writtenTo(store, drop, o.bodyCapBytes);
-                store.append(ProjectStore.ENTRY, rec.indexBytes());
-                migrated.add(rec);
-            }
             List<WebSocketMessage> frames = new ArrayList<>();
-            for (WebSocketMessage m : ctx.wsStore().all()) {
-                WebSocketMessage rec = m.writtenTo(store);
-                store.append(ProjectStore.WS, rec.indexBytes());
-                frames.add(rec);
+            try {
+                for (LogEntry e : ctx.store().all()) {
+                    boolean drop = !o.keepAuditBodies && opensuite.core.ProjectOptions.AUDIT_TOOL.equals(e.tool());
+                    LogEntry rec = e.writtenTo(store, drop, o.bodyCapBytes);
+                    store.append(ProjectStore.ENTRY, rec.indexBytes());
+                    migrated.add(rec);
+                }
+                for (WebSocketMessage m : ctx.wsStore().all()) {
+                    WebSocketMessage rec = m.writtenTo(store);
+                    store.append(ProjectStore.WS, rec.indexBytes());
+                    frames.add(rec);
+                }
+                store.append(ProjectStore.SNAPSHOT, sessionStateBytes(ctx, o));
+                store.sync();
+                try {
+                    java.nio.file.Files.move(staged, target,
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                    java.nio.file.Files.move(staged, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (IOException e) {
+                try { store.close(); } catch (IOException ignore) {}
+                java.nio.file.Files.deleteIfExists(staged);
+                throw e;   // the project that was there is untouched
             }
-            store.append(ProjectStore.SNAPSHOT, sessionStateBytes(ctx, o));
-            store.sync();
+            // The store stays open on the same file, which now has its final name.
+            store.renamedTo(target);
             ctx.wsStore().useStore(store);
             ctx.wsStore().replaceAll(frames);
             ctx.store().useStore(store);
@@ -704,8 +729,12 @@ public final class StateIO {
                 if (err != null) {
                     JOptionPane.showMessageDialog(parent, "An error occurred: " + err.getMessage(),
                             "error", JOptionPane.ERROR_MESSAGE);
-                } else if (onDone != null) {
-                    onDone.accept(count);
+                } else {
+                    // The history now records into this file, so it is the project:
+                    // bound to another, every later save rewrote that other one from
+                    // what was opened here.
+                    ctx.setProjectFile(file);
+                    if (onDone != null) onDone.accept(count);
                 }
             });
         }, "project-restore");

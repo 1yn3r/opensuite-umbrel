@@ -65,6 +65,8 @@ class CharacterSubstitutionGenerator extends AbstractGenerator {
 
     private static String str(Object o) { return o == null ? "" : o.toString(); }
 
+    @Override public boolean usesBase() { return true; }
+
     @Override public String label() { return " character substitution"; }
     @Override public JComponent config() { return panel; }
 

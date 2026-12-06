@@ -17,7 +17,7 @@ public final class BrowserSetup {
     private BrowserSetup() {}
 
     public static void open(Component parent, SuiteContext ctx, ProxyServer server) {
-        boolean relax = ctx.settings().getBool(BrowserFlags.RELAX_KEY, true);
+        boolean relax = ctx.settings().getBool(BrowserFlags.RELAX_KEY, false);
         String err = EmbeddedBrowser.launch(server, "http://opensuite/", relax);
         if (err == null) {
             ctx.alert("proxy", "launched browser through the proxy, " + BrowserFlags.describe(relax));
@@ -34,7 +34,7 @@ public final class BrowserSetup {
         Window owner = parent instanceof Window w ? w : SwingUtilities.getWindowAncestor(parent);
         fetchThen(owner, ctx, "Open browser",
                 "Open Suite's browser is not installed.\nDownload it now? The download is about 250 MB and is required only once.", () -> {
-            String err = EmbeddedBrowser.launch(server, "http://opensuite/", ctx.settings().getBool(BrowserFlags.RELAX_KEY, true));
+            String err = EmbeddedBrowser.launch(server, "http://opensuite/", ctx.settings().getBool(BrowserFlags.RELAX_KEY, false));
             if (err != null) JOptionPane.showMessageDialog(owner, err, "Open browser", JOptionPane.WARNING_MESSAGE);
         });
     }

@@ -128,15 +128,50 @@ public class HistoryFilter implements Serializable {
         return true;
     }
 
+    /**
+     * The text of the items looked through lately, by item number: read from
+     * disk and put together once, then reused while the term is typed and
+     * corrected. It is kept a few seconds only, so an item that changes (its
+     * response arriving, a note typed) is read again soon.
+     */
+    private static final long TEXT_TTL_MS = 3000;
+    private static final int TEXT_CACHE_MAX = 1024;
+    private record CachedText(String text, long at) {}
+
+    /** The cache of the moment, or null before its first use: it is made then, and after a restore from a project file. */
+    private transient java.util.Map<Integer, CachedText> textCache;
+    /** Whether the cached text is as written ({@code false}) or lower-cased: the two forms are not interchangeable. */
+    private transient boolean cacheLowerCased;
+
+    private java.util.Map<Integer, CachedText> textCache() {
+        if (textCache == null) {
+            // Transient on purpose: this filter is saved in a project file, and
+            // a cache of message text has no place in one.
+            textCache = new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(java.util.Map.Entry<Integer, CachedText> eldest) { return size() > TEXT_CACHE_MAX; }
+            };
+        }
+        return textCache;
+    }
+
     private boolean fullTextMatch(LogEntry e) {
-        String hay = (e.request() == null ? "" : Bytes.str(e.request().raw()))
-                   + "\n" + (e.response() == null ? "" : Bytes.str(e.response().raw()));
+        long now = System.currentTimeMillis();
+        boolean lower = !searchRegex && !searchCaseSensitive;
+        java.util.Map<Integer, CachedText> cache = textCache();
+        if (lower != cacheLowerCased) { cache.clear(); cacheLowerCased = lower; }
+        CachedText c = cache.get(e.number());
+        if (c == null || now - c.at() > TEXT_TTL_MS) {
+            String hay = (e.request() == null ? "" : Bytes.str(e.request().raw()))
+                       + "\n" + (e.response() == null ? "" : Bytes.str(e.response().raw()));
+            c = new CachedText(lower ? hay.toLowerCase(Locale.ROOT) : hay, now);
+            cache.put(e.number(), c);
+        }
         if (searchRegex) {
             Pattern p = pattern();
-            return p != null && p.matcher(hay).find();
+            return p != null && p.matcher(c.text()).find();
         }
-        if (searchCaseSensitive) return hay.contains(searchTerm);
-        return hay.toLowerCase(Locale.ROOT).contains(searchTerm.toLowerCase(Locale.ROOT));
+        if (searchCaseSensitive) return c.text().contains(searchTerm);
+        return c.text().contains(searchTerm.toLowerCase(Locale.ROOT));
     }
 
     private Pattern pattern() {

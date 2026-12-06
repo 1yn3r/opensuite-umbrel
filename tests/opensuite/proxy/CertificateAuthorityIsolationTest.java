@@ -94,7 +94,8 @@ public final class CertificateAuthorityIsolationTest {
                 CertificateAuthority made = new CertificateAuthority(dir);
                 String before = keyFingerprint(made);
                 // Lock the same key and certificate the way the old name did.
-                char[] now = "opensuite".toCharArray(), old = "opentrap".toCharArray();
+                char[] now = made.storePassword(), old = "opentrap".toCharArray();
+                Files.delete(dir.resolve("ca.passphrase"));   // as an installation from before passphrases of their own had none
                 java.security.KeyStore ks = java.security.KeyStore.getInstance("PKCS12");
                 try (var in = Files.newInputStream(made.storePath())) { ks.load(in, now); }
                 java.security.KeyStore relocked = java.security.KeyStore.getInstance("PKCS12");
@@ -102,10 +103,14 @@ public final class CertificateAuthorityIsolationTest {
                 relocked.setKeyEntry("ca", ks.getKey("ca", now), old, ks.getCertificateChain("ca"));
                 try (var out = Files.newOutputStream(made.storePath())) { relocked.store(out, old); }
 
-                Expect.equal(keyFingerprint(new CertificateAuthority(dir)), before, "the old store opens with the same authority");
+                CertificateAuthority reopened = new CertificateAuthority(dir);
+                Expect.equal(keyFingerprint(reopened), before, "the old store opens with the same authority");
+                char[] again = reopened.storePassword();
+                Expect.isTrue(!java.util.Arrays.equals(again, old) && !java.util.Arrays.equals(again, "opensuite".toCharArray()),
+                        "and is locked with a passphrase of its own from then on");
                 java.security.KeyStore after = java.security.KeyStore.getInstance("PKCS12");
-                try (var in = Files.newInputStream(made.storePath())) { after.load(in, now); }
-                Expect.isTrue(after.getKey("ca", now) != null, "and is locked the new way from then on");
+                try (var in = Files.newInputStream(made.storePath())) { after.load(in, again); }
+                Expect.isTrue(after.getKey("ca", again) != null, "that does open it");
             } finally { delete(dir); }
         });
 

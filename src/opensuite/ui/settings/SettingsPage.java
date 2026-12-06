@@ -90,7 +90,10 @@ public class SettingsPage extends OptionsPage {
     public static JCheckBox check(Settings s, String key, boolean def, String text) {
         JCheckBox c = Ui.check(text, s.getBool(key, def));
         c.addItemListener(e -> s.setBool(key, c.isSelected()));
-        s.addListener(k -> { if (k.equals(key)) SwingUtilities.invokeLater(() -> { boolean v = s.getBool(key, def); if (c.isSelected() != v) c.setSelected(v); }); });
+        // The check box holds its own listener, so the listener lives exactly as long as the control.
+        java.util.function.Consumer<String> follow = k -> { if (k.equals(key)) SwingUtilities.invokeLater(() -> { boolean v = s.getBool(key, def); if (c.isSelected() != v) c.setSelected(v); }); };
+        c.putClientProperty("opensuite.settingsListener", follow);
+        s.addWeakListener(follow);
         return c;
     }
 
@@ -175,7 +178,9 @@ public class SettingsPage extends OptionsPage {
         Runnable store = () -> s.setBool(key, sw.isOn());
         sw.putClientProperty("opensuite.switch.bound", store);
         sw.setOnToggle(store);
-        s.addListener(k -> { if (k.equals(key)) SwingUtilities.invokeLater(() -> sw.setOn(s.getBool(key, false))); });
+        java.util.function.Consumer<String> follow = k -> { if (k.equals(key)) SwingUtilities.invokeLater(() -> sw.setOn(s.getBool(key, false))); };
+        sw.putClientProperty("opensuite.settingsListener", follow);   // the switch holds its own listener
+        s.addWeakListener(follow);
         JLabel text = Ui.label("Override options for this project only");
         text.setForeground(Theme.TEXT);
         text.addMouseListener(new java.awt.event.MouseAdapter() {

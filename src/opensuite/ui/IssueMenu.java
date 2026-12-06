@@ -24,7 +24,7 @@ public final class IssueMenu {
     }
 
     /** Give a table of findings the menu; {@code at} turns a view row into its finding. */
-    public static void install(JTable table, SuiteContext ctx, IntFunction<Issue> at) {
+    public static void install(JTable table, java.util.function.Supplier<SuiteContext> ctx, IntFunction<Issue> at) {
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override public void mousePressed(java.awt.event.MouseEvent e) { pop(e); }
             @Override public void mouseReleased(java.awt.event.MouseEvent e) { pop(e); }
@@ -38,7 +38,7 @@ public final class IssueMenu {
                     Issue i = at.apply(r);
                     if (i != null && !chosen.contains(i)) chosen.add(i);
                 }
-                show(table, e.getX(), e.getY(), ctx, chosen);
+                show(table, e.getX(), e.getY(), ctx.get(), chosen);
             }
         });
     }

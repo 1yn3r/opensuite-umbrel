@@ -149,14 +149,20 @@ public class HttpClient {
             base.connect(remoteDns ? InetSocketAddress.createUnresolved(svc.host(), svc.port())
                     : new InetSocketAddress(NetworkConfig.resolve(svc.host()), svc.port()), connectTimeoutMs);
         } else {
-            base = new Socket();
-            base.connect(new InetSocketAddress(up.host, up.port), connectTimeoutMs);
-            httpConnectTunnel(base, svc, up);
+            Socket tunnel = new Socket();
+            base = tunnel;
+            try {
+                tunnel.connect(new InetSocketAddress(up.host, up.port), connectTimeoutMs);
+                httpConnectTunnel(tunnel, svc, up);
+            } catch (IOException | RuntimeException e) { closeQuietly(tunnel); throw e; }
         }
         base.setSoTimeout(readTimeoutMs);
         if (!svc.secure()) return base;
         // Settings > Network > TLS: trust, client certificate, protocols and ciphers.
-        SSLSocket s = (SSLSocket) NetworkConfig.context(svc.host()).getSocketFactory().createSocket(base, svc.host(), svc.port(), true);
+        SSLSocket s;
+        try {
+            s = (SSLSocket) NetworkConfig.context(svc.host()).getSocketFactory().createSocket(base, svc.host(), svc.port(), true);
+        } catch (IOException | RuntimeException e) { closeQuietly(base); throw e; }
         try {
             SSLParameters p = s.getSSLParameters();
             p.setServerNames(java.util.List.of(new SNIHostName(svc.host())));
@@ -286,6 +292,8 @@ public class HttpClient {
                 if (opt.redirectFilter != null && !opt.redirectFilter.test(cur, to)) break;
                 if (!opt.modeAcrossHosts && !to.host().equalsIgnoreCase(cur.host())) mode = HttpMode.HTTP_1;
                 String carried = opt.cookiesInRedirects ? mergeCookies(req.header("Cookie"), one.response) : null;
+                // A credential is for the server it was given to: it does not follow a redirect to another.
+                boolean otherServer = !to.host().equalsIgnoreCase(cur.host()) || to.port() != cur.port() || to.secure() != cur.secure();
                 cur = to;
                 String target = (next.getRawPath() == null || next.getRawPath().isEmpty()) ? "/" : next.getRawPath();
                 if (next.getRawQuery() != null) target += "?" + next.getRawQuery();
@@ -298,6 +306,7 @@ public class HttpClient {
                 }
                 nr.setRequestTarget(target);
                 nr.setHeader("Host", cur.defaultPort() ? cur.host() : cur.host() + ":" + cur.port());
+                if (otherServer) { nr.removeHeader("Authorization"); nr.removeHeader("Proxy-Authorization"); }
                 if (carried != null && !carried.isEmpty()) nr.setHeader("Cookie", carried);
                 req = nr;
                 r.redirectsFollowed++;
@@ -351,6 +360,10 @@ public class HttpClient {
         return sb.toString();
     }
 
+    private static void closeQuietly(Socket s) {
+        if (s != null) try { s.close(); } catch (IOException ignored) { }
+    }
+
     /** An idle HTTP/1 connection kept for reuse, and when it was put by. */
     private record Idle(Socket socket, long since) {}
     private static final java.util.concurrent.ConcurrentHashMap<String, Idle> IDLE = new java.util.concurrent.ConcurrentHashMap<>();
@@ -379,6 +392,11 @@ public class HttpClient {
         if (idle != null) {
             Result reused = exchange(svc, request, opt, idle.socket(), key);
             if (reused.ok()) return reused;
+            // Sent again only when it is known not to have arrived, or when a
+            // second copy does the same as the first. A stale kept connection
+            // usually fails before anything is written; a request that was
+            // written and then lost its answer is reported, not repeated.
+            if (reused.sentAt > 0 && !idempotent(request)) return reused;
         }
         return exchange(svc, request, opt, null, key);
     }
@@ -391,6 +409,28 @@ public class HttpClient {
         to.redirectFilter = from.redirectFilter; to.cookiesInRedirects = from.cookiesInRedirects;
         to.modeAcrossHosts = from.modeAcrossHosts; to.h2Reuse = from.h2Reuse;
         to.h2StripConnection = from.h2StripConnection; to.streamTimeoutMs = from.streamTimeoutMs;
+    }
+
+    /**
+     * What to do about a TLS failure, where the setting that caused it is one
+     * of the suite's own: a certificate that is not trusted, or a protocol or
+     * cipher the Java security policy blocks.
+     */
+    static String tlsHint(Exception e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof java.security.cert.CertificateException && NetworkConfig.verifies()) {
+                return " (the server's certificate is not trusted. Add the certificate's issuer under Settings > Network > TLS,"
+                        + " or switch off \"Verify upstream TLS\" there to accept any certificate.)";
+            }
+            if (t instanceof java.security.cert.CertificateException || t instanceof javax.net.ssl.SSLHandshakeException) {
+                String m = String.valueOf(t.getMessage());
+                if (m.contains("handshake_failure") || m.contains("No appropriate protocol") || m.contains("No appropriate cipher")) {
+                    return " (the server wants a protocol or cipher the Java security policy blocks. Settings > Network > TLS has"
+                            + " \"Enable algorithms blocked by Java security policy\"; it takes a restart.)";
+                }
+            }
+        }
+        return "";
     }
 
     /** One request and its response on {@code kept} (an idle connection) or, when null, a new connection. */
@@ -441,7 +481,7 @@ public class HttpClient {
         } catch (ConnectException e) {
             r.error = "failed to connect to " + svc.host() + ":" + svc.port();
         } catch (SSLException e) {
-            r.error = "TLS error: " + e.getMessage();
+            r.error = "TLS error: " + e.getMessage() + tlsHint(e);
         } catch (Exception e) {
             r.error = String.valueOf(e.getMessage());
         } finally {
@@ -449,12 +489,40 @@ public class HttpClient {
                 if (keep) {
                     Idle old = IDLE.put(key, new Idle(sock, System.currentTimeMillis()));
                     if (old != null) try { old.socket().close(); } catch (IOException ignored) {}
+                    reapIdle();
                 } else {
                     try { sock.close(); } catch (IOException ignored) {}
                 }
             }
         }
         return r;
+    }
+
+    /** Most kept connections there are at once, over every host: past it the oldest are closed. */
+    private static final int IDLE_MAX = 64;
+
+    /** Close kept connections that have timed out, and the oldest ones past {@link #IDLE_MAX}. */
+    private static void reapIdle() {
+        long now = System.currentTimeMillis();
+        java.util.List<java.util.Map.Entry<String, Idle>> all = new java.util.ArrayList<>(IDLE.entrySet());
+        java.util.Collections.sort(all, java.util.Comparator.comparingLong(e -> e.getValue().since()));
+        int live = 0;
+        for (java.util.Map.Entry<String, Idle> e : all) {
+            Idle kept = e.getValue();
+            boolean expired = now - kept.since() > IDLE_MILLIS;
+            if (expired || kept.socket().isClosed() || ++live > IDLE_MAX) {
+                if (IDLE.remove(e.getKey(), kept)) closeQuietly(kept.socket());
+            }
+        }
+    }
+
+    /** Whether sending a request twice is the same as sending it once. */
+    static boolean idempotent(HttpMessage request) {
+        if (request == null) return true;
+        switch (request.method().toUpperCase(Locale.ROOT)) {
+            case "GET": case "HEAD": case "OPTIONS": case "TRACE": return true;
+            default: return false;
+        }
     }
 
     private static boolean closes(HttpMessage m) {

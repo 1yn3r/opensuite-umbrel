@@ -107,5 +107,16 @@ public final class PrettyPrintTest {
             String noBody = "GET / HTTP/1.1\r\nHost: x\r\n\r\n";
             Expect.equal(PrettyPrint.message(noBody, ""), noBody, "no body");
         });
+        Harness.test("a body nested past all reason is shown as it arrived, not formatted to gigabytes", () -> {
+            // Every bracket is a level, and a level is its own indentation: left alone, 60 KB became 1.8 GB.
+            String deep = "[".repeat(30_000) + "]".repeat(30_000);
+            long t = System.currentTimeMillis();
+            String out = PrettyPrint.json(deep);
+            Expect.isTrue(out == deep, "the body itself, unchanged");
+            Expect.isTrue(System.currentTimeMillis() - t < 2000, "and quickly");
+            String deepMarkup = "<a>".repeat(40_000) + "</a>".repeat(40_000);
+            Expect.isTrue(PrettyPrint.markup(deepMarkup) == deepMarkup, "markup the same");
+            Expect.equal(PrettyPrint.json("[[\"a\"],{\"b\":[1]}]"), "[\n  [\n    \"a\"\n  ],\n  {\n    \"b\":[\n      1\n    ]\n  }\n]", "ordinary nesting is still formatted");
+        });
     }
 }

@@ -32,7 +32,7 @@ public class AttackEngine {
     private final boolean followRedirects;
     private final long throttleMs;
     private final HttpMode mode;
-    private final ResultsWindow window;
+    private final AttackSink window;   // named for the window that is usually behind it
 
     private final Options opts;
 
@@ -78,7 +78,7 @@ public class AttackEngine {
     public AttackEngine(SuiteContext ctx, HttpService svc, String markedText, AttackType type,
                         int positions, List<List<String>> payloadsPerSet, ResponseGrep grep,
                         int threads, boolean followRedirects, long throttleMs, HttpMode mode,
-                        ResultsWindow window) {
+                        AttackSink window) {
         this(ctx, svc, markedText, type, positions, payloadsPerSet, grep, threads,
                 followRedirects, throttleMs, mode, window, new Options());
     }
@@ -86,7 +86,7 @@ public class AttackEngine {
     public AttackEngine(SuiteContext ctx, HttpService svc, String markedText, AttackType type,
                         int positions, List<List<String>> payloadsPerSet, ResponseGrep grep,
                         int threads, boolean followRedirects, long throttleMs, HttpMode mode,
-                        ResultsWindow window, Options opts) {
+                        AttackSink window, Options opts) {
         this.ctx = ctx;
         this.svc = svc;
         this.markedText = markedText;

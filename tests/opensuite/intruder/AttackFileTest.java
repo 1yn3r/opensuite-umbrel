@@ -77,5 +77,12 @@ public final class AttackFileTest {
             try { AttackFile.read(new ByteArrayInputStream(cut)); } catch (IOException e) { refused = true; }
             Expect.isTrue(refused, "IOException");
         });
+        Harness.test("the generators that work from the position's own value say so", () -> {
+            // A sniper attack asks them: each position is to get payloads made from its own value.
+            Expect.isTrue(new CharacterSubstitutionGenerator().usesBase() && new CaseSubstitutionGenerator().usesBase()
+                    && new CharacterFrobberGenerator().usesBase() && new BitFlipperGenerator().usesBase(), "the ones that read the base value");
+            Expect.isTrue(!new SimpleListGenerator().usesBase(), "a plain list does not");
+        });
+
     }
 }

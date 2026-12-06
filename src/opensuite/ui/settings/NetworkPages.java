@@ -187,7 +187,7 @@ public final class NetworkPages {
               + "servers. Use these settings with caution, as misconfiguration may break your outgoing TLS connections.",
                 () -> { SettingsPage.clearPrefix(s, "tls."); r[0].setSelected(true); },
                 opensuite.ui.Sections.caption("TLS trust"),
-                SettingsPage.check(s, "tls.verifyUpstream", false, "Verify upstream TLS"),
+                SettingsPage.check(s, "tls.verifyUpstream", true, "Verify upstream TLS"),
                 opensuite.ui.Sections.gap(5),
                 r[0], r[1], r[2],
                 customHolder,
@@ -233,8 +233,8 @@ public final class NetworkPages {
                 null, caCerts);
         p.block("Java TLS settings", SettingsPage.Kind.USER,
                 "Low-level settings for the Java runtime TLS stack. Both require a restart to take effect.",
-                () -> { s.setBool("tls.java.unblockAlgorithms", true); s.setBool("tls.java.disableSni", false); },
-                SettingsPage.check(s, "tls.java.unblockAlgorithms", true, "Enable algorithms blocked by Java security policy (requires restart)"),
+                () -> { s.setBool("tls.java.unblockAlgorithms", false); s.setBool("tls.java.disableSni", false); },
+                SettingsPage.check(s, "tls.java.unblockAlgorithms", false, "Enable algorithms blocked by Java security policy (requires restart)"),
                 SettingsPage.check(s, "tls.java.disableSni", false, "Disable Java SNI extension (requires restart)"));
         return p;
     }

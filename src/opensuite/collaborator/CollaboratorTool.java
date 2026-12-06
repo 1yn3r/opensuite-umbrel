@@ -61,7 +61,7 @@ public class CollaboratorTool implements ToolModule {
         this.collab = ctx.collaborator();
         collab.addListener(new Collaborator.Listener() {
             @Override public void interactionsAdded(List<Interaction> added) {
-                SwingUtilities.invokeLater(() -> { model.add(added); refreshStatus(); });
+                SwingUtilities.invokeLater(() -> { if (model != null) model.add(added); refreshStatus(); });
             }
             @Override public void statusChanged(String status) {
                 SwingUtilities.invokeLater(CollaboratorTool.this::refreshStatus);

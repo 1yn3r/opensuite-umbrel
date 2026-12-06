@@ -17,7 +17,7 @@ import java.util.List;
  * table of exchanges, request and response viewers, a status line and a
  * progress bar. There is one window per attack.
  */
-public class ResultsWindow extends JFrame {
+public class ResultsWindow extends JFrame implements AttackSink {
 
     /** One row of attack output. */
     public record Result(int number, String payload, HttpService svc, HttpMessage request,
@@ -404,7 +404,21 @@ public class ResultsWindow extends JFrame {
                     pauseControl.accept(paused);
                     status.setText(paused ? "Paused" : "Running");
                 }),
-                item("Repeat", repeat != null, () -> repeat.run()));
+                item("Repeat", repeat != null, () -> repeat.run()),
+                // The engine has no result to add after a stop, so the window would
+                // stay "Running" for good unless it is told here.
+                item("Stop", !saved && !done && stopControl != null, () -> {
+                    done = true;
+                    status.setText("Stopped");
+                    stopControl.run();
+                }));
+    }
+
+    /** Shown again after it was closed with "Continue in background" or "Keep in memory". */
+    public void showAgain() {
+        if (!isDisplayable()) return;
+        setVisible(true);
+        toFront();
     }
 
     private List<JMenuItem> saveItems() {
@@ -783,9 +797,12 @@ public class ResultsWindow extends JFrame {
 
     private Runnable onClose;
     public void setOnClose(Runnable r) { this.onClose = r; }
+    private Runnable stopControl;
+    /** Stops the attack for good, from the Attack menu's Stop. */
+    public void setStopControl(Runnable r) { this.stopControl = r; }
 
     /** Set the total number of requests expected. */
-    public void setTotal(int total) {
+    @Override public void setTotal(int total) {
         SwingUtilities.invokeLater(() -> {
             progress.setMaximum(Math.max(total, 1));
             progress.setValue(0);
@@ -794,7 +811,7 @@ public class ResultsWindow extends JFrame {
     }
 
     /** Append one completed result. Safe to call off the EDT. */
-    public void addResult(Result r) {
+    @Override public void addResult(Result r) {
         SwingUtilities.invokeLater(() -> {
             progress.setValue(progress.getValue() + 1);
             if (!captured(r)) return;
@@ -827,7 +844,7 @@ public class ResultsWindow extends JFrame {
     private volatile boolean saveToProject;
     private volatile boolean keptWithProject;
 
-    public void finished() {
+    @Override public void finished() {
         done = true;
         if (saveToProject && !keptWithProject) {
             SwingUtilities.invokeLater(() -> { if (!keptWithProject && saveWithProject()) keptWithProject = true; });
@@ -836,7 +853,7 @@ public class ResultsWindow extends JFrame {
     }
 
     /** The attack auto-paused on result {@code number}; tell the user why. */
-    public void autoPaused(int number) {
+    @Override public void autoPaused(int number) {
         SwingUtilities.invokeLater(() -> { paused = true; status.setText("Paused at request " + number); });
     }
 

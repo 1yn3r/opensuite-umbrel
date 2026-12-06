@@ -84,6 +84,22 @@ public final class HelpActions {
         JOptionPane.showMessageDialog(parent, l, "Browser health check", JOptionPane.PLAIN_MESSAGE);
     }
 
+    /** Project files saved inside Open Suite's own folder (the library keeps saved items there too, so it happens). */
+    public static List<Path> projectFilesInside(Path home) {
+        List<Path> out = new ArrayList<>();
+        if (home == null || !Files.isDirectory(home)) return out;
+        try (var walk = Files.walk(home)) {
+            walk.filter(Files::isRegularFile).filter(f -> {
+                String n = f.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+                return n.endsWith(".osuite") || n.endsWith(".otrap") || n.endsWith(".osuite.replacing");
+            }).forEach(out::add);
+        } catch (IOException e) {
+            // It could not be looked through: nothing is deleted on that word either.
+            out.add(home.resolve("?"));
+        }
+        return out;
+    }
+
     /** Delete a folder and everything in it. Returns how many files and folders went. */
     public static int deleteTree(Path root) throws IOException {
         if (root == null || !Files.exists(root)) return 0;
@@ -110,6 +126,16 @@ public final class HelpActions {
               + "Project files saved elsewhere are not affected. This cannot be undone.\n\n"
               + "Type CLEAN to confirm.", "Clean Open Suite from computer", JOptionPane.WARNING_MESSAGE);
         if (typed == null || !typed.trim().equals("CLEAN")) return;
+        List<Path> projects = projectFilesInside(home);
+        if (!projects.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (int i = 0; i < Math.min(projects.size(), 8); i++) names.append("  - ").append(projects.get(i)).append('\n');
+            if (projects.size() > 8) names.append("  ... and ").append(projects.size() - 8).append(" more.\n");
+            JOptionPane.showMessageDialog(parent, "There are project files inside " + home + ", which would be deleted with it:\n\n"
+                    + names + "\nMove them out of that folder first: nothing was removed.",
+                    "Clean Open Suite from computer", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         try {
             deleteTree(home);
             for (String k : ctx.settings().snapshot().keySet()) ctx.settings().remove(k);

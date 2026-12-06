@@ -53,8 +53,9 @@ class NumbersGenerator extends AbstractGenerator {
     @Override public int count() {
         double f = d(from, 0), t = d(to, 0), s = d(step, 1);
         if (s == 0) return 0;
-        int n = (int) Math.floor(Math.abs(t - f) / Math.abs(s)) + 1;
-        return Math.min(Math.max(n, 0), CAP);
+        // A long: a range of billions overflows an int to a negative count, and the attack sent nothing at all.
+        long n = (long) Math.floor(Math.abs(t - f) / Math.abs(s)) + 1;
+        return (int) Math.min(Math.max(n, 0), CAP);
     }
 
     @Override public List<String> generate() {

@@ -14,11 +14,23 @@ import java.awt.*;
  * should use, creating and registering a new one when that was chosen.
  */
 public final class ResourcePoolPanel extends JPanel {
+    @Override public void addNotify() {
+        super.addNotify();
+        if (poolListener != null) ResourcePool.addListener(poolListener);
+    }
+
+    @Override public void removeNotify() {
+        if (poolListener != null) ResourcePool.removeListener(poolListener);
+        super.removeNotify();
+    }
+
 
     private final JRadioButton useExisting = Ui.radio("Use existing resource pool", true);
     private final JRadioButton createNew = Ui.radio("Create new resource pool", false);
     private final PoolModel model = new PoolModel();
     private final JTable table = new JTable(model);
+    /** Told when the pools change; registered while this panel is on screen and taken off with it, so a closed dialog is not kept alive. */
+    private Runnable poolListener;
 
     private final JTextField name = Ui.field("");
     private final JCheckBox limitConcurrent = Ui.check("Maximum concurrent requests:", false);
@@ -65,12 +77,13 @@ public final class ResourcePoolPanel extends JPanel {
         sp.getViewport().setBackground(table.getBackground());
         table.setFillsViewportHeight(true);
         sp.setPreferredSize(new Dimension(200, 254 + 40 * Ui.fontGrowth()));   // measured: 334 at the usual 13px
-        ResourcePool.addListener(() -> SwingUtilities.invokeLater(() -> {
+        poolListener = () -> SwingUtilities.invokeLater(() -> {
+            if (!isDisplayable()) return;
             int sel = table.getSelectedRow();
             model.fireTableDataChanged();
             if (sel >= 0 && sel < model.getRowCount()) table.setRowSelectionInterval(sel, sel);
             else if (model.getRowCount() > 0) table.setRowSelectionInterval(0, 0);
-        }));
+        });
 
         JPanel nameRow = new JPanel(new BorderLayout(5, 0));
         nameRow.setOpaque(false);

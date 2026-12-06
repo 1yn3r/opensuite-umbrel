@@ -20,6 +20,18 @@ public final class PrettyPrint {
     static final int MAX_CHARS = 400_000;
 
     /**
+     * Largest formatted body, in characters. The indentation is written out per
+     * character of nesting, so a small body of nothing but opening brackets
+     * formatted to gigabytes; past this the body is shown as it arrived.
+     */
+    static final int MAX_OUT = 4_000_000;
+
+    /** Raised inside a formatter once its output passes {@link #MAX_OUT}. */
+    private static final class TooBig extends RuntimeException {
+        TooBig() { super(null, null, false, false); }
+    }
+
+    /**
      * Break lines longer than {@code max} into display lines. This is Pretty
      * view formatting only: the message bytes are untouched, and Raw still
      * shows them as they are. A minified body can be one line of hundreds of
@@ -116,6 +128,7 @@ public final class PrettyPrint {
         StringBuilder out = new StringBuilder(s.length() + s.length() / 4);
         int depth = 0;
         boolean inString = false;
+        try {
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
             if (inString) {
@@ -152,6 +165,7 @@ public final class PrettyPrint {
         }
         if (depth != 0 || inString) return body;
         return out.toString();
+        } catch (TooBig t) { return body; }
     }
 
     private static int skipSpace(String s, int i) {
@@ -160,6 +174,7 @@ public final class PrettyPrint {
     }
 
     private static void newline(StringBuilder out, int depth) {
+        if (out.length() > MAX_OUT) throw new TooBig();
         out.append('\n');
         for (int i = 0; i < depth; i++) out.append(INDENT);
     }
@@ -183,6 +198,8 @@ public final class PrettyPrint {
         int i = 0;
         boolean first = true;
         boolean afterDeclaration = false;
+        Scan scan = new Scan(s.length());
+        try {
         while (i < s.length()) {
             if (s.charAt(i) == '<') {
                 int end;
@@ -209,7 +226,7 @@ public final class PrettyPrint {
                     depth++;
                     if (RAW_TEXT.contains(name)) {
                         // Keep script and style content as written, indented as one block.
-                        int close = indexOfIgnoreCase(s, "</" + name, i);
+                        int close = indexOfIgnoreCase(s, "</" + name, i, scan);
                         if (close < 0) close = s.length();
                         String raw = s.substring(i, close).strip();
                         if (!raw.isEmpty() && name.equals("style")) {
@@ -236,6 +253,7 @@ public final class PrettyPrint {
             }
         }
         return out.toString();
+        } catch (TooBig t) { return body; }
     }
 
     /**
@@ -323,7 +341,25 @@ public final class PrettyPrint {
         return tag.substring(i, j).toLowerCase(Locale.ROOT);
     }
 
-    private static int indexOfIgnoreCase(String s, String needle, int from) {
-        return s.toLowerCase(Locale.ROOT).indexOf(needle.toLowerCase(Locale.ROOT), from);
+    /** How much looking for a tag's end a body may take: a few times its own length, and no more. */
+    private static final class Scan {
+        private int left;
+        Scan(int bodyLength) { left = 8 * bodyLength + 4096; }
+    }
+
+    /**
+     * {@code needle} in {@code s}, whatever the case, from {@code from}; -1 when
+     * it is not there. Looked for without lower-casing the whole body each time,
+     * and only while {@code scan} has budget: a body of thousands of tags that
+     * are never closed would otherwise be walked once per tag.
+     */
+    private static int indexOfIgnoreCase(String s, String needle, int from, Scan scan) {
+        char first = needle.charAt(0);
+        for (int i = Math.max(from, 0), last = s.length() - needle.length(); i <= last; i++) {
+            if ((i & 1023) == 0 && (scan.left -= 1024) < 0) throw new TooBig();
+            if (s.charAt(i) != first || !s.regionMatches(true, i, needle, 0, needle.length())) continue;
+            return i;
+        }
+        return -1;
     }
 }

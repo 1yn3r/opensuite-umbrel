@@ -48,13 +48,8 @@ public class FindWindow extends JFrame {
         reqView = new MessageEditor(ctx, MessageEditor.REQUEST, false);
         respView = new MessageEditor(ctx, MessageEditor.RESPONSE, false);
 
-        String path = req == null || req.path() == null || req.path().isEmpty() ? "/" : req.path();
-        hits.addAll(search(ctx.store().all(), kind, svc, path));
-        for (Hit h : hits) {
-            LogEntry e = h.entry();
-            model.addRow(new Object[]{e.service().url(), e.request().method(), e.pathAndQuery(),
-                    e.status() == 0 ? null : e.status(), h.found().size()});
-        }
+        final String path = req == null || req.path() == null || req.path().isEmpty() ? "/" : req.path();
+        final String scope = svc.url() + path;
 
         Ui.styleTable(table);
         Ui.distributeWidths(table, 200, 60, 420, 60, 60);
@@ -76,15 +71,15 @@ public class FindWindow extends JFrame {
         split.setDividerSize(1);
         Ui.balance(split, 0.4);
 
-        String scope = svc.url() + path;
-        JLabel status = Ui.label(summary(kind, hits, scope));
+        status = Ui.label("Searching the history for " + kind.noun + "...");
+        JLabel statusRef = status;
         status.setBorder(Ui.pad(4, 2, 0, 2));
 
         JButton export = Ui.button("Export", "Copy every result to the clipboard");
         export.addActionListener(e -> Toolkit.getDefaultToolkit().getSystemClipboard().setContents(
                 new java.awt.datatransfer.StringSelection(exportText(hits)), null));
         JPanel south = new JPanel(new BorderLayout());
-        south.add(status, BorderLayout.CENTER);
+        south.add(statusRef, BorderLayout.CENTER);
         south.add(export, BorderLayout.EAST);
 
         JPanel root = new JPanel(new BorderLayout(0, 6));
@@ -94,8 +89,27 @@ public class FindWindow extends JFrame {
         setContentPane(root);
         setSize(1000, 700);
         setLocationRelativeTo(ctx.frame());
-        if (!hits.isEmpty()) table.setRowSelectionInterval(0, 0);
+
+        // The window is on screen while the history is read: every response body
+        // is looked at, and with a long history that takes a while. A window closed
+        // meanwhile is not filled.
+        new SwingWorker<List<Hit>, Void>() {
+            @Override protected List<Hit> doInBackground() { return search(ctx.store().all(), kind, svc, path); }
+            @Override protected void done() {
+                if (!isDisplayable()) return;
+                try { hits.addAll(get()); } catch (Exception e) { return; }
+                for (Hit h : hits) {
+                    LogEntry e = h.entry();
+                    model.addRow(new Object[]{e.service().url(), e.request().method(), e.pathAndQuery(),
+                            e.status() == 0 ? null : e.status(), h.found().size()});
+                }
+                status.setText(summary(kind, hits, scope));
+                if (!hits.isEmpty()) table.setRowSelectionInterval(0, 0);
+            }
+        }.execute();
     }
+
+    private final JLabel status;
 
     private static String capital(String s) { return Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 

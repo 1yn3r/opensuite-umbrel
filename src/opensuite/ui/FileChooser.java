@@ -457,6 +457,12 @@ public class FileChooser extends JFileChooser {
 
     // ------------------------------------------------------------ the answer
 
+    /**
+     * Set to Boolean.TRUE by a chooser's caller that asks about saving over an
+     * existing file itself, so that the user is not asked twice.
+     */
+    public static final String NO_OVERWRITE_PROMPT = "opensuite.noOverwritePrompt";
+
     /** The button, Enter in the name box, or a double click on a file. */
     private void accept() {
         boolean save = getDialogType() == SAVE_DIALOG;
@@ -494,6 +500,12 @@ public class FileChooser extends JFileChooser {
         if (save && named.getParentFile() != null && !named.getParentFile().isDirectory()) {
             JOptionPane.showMessageDialog(dialog, "The folder for that file does not exist:\n" + named.getParent(), dialog.getTitle(), JOptionPane.WARNING_MESSAGE);
             return;
+        }
+        // Saving over what is there is asked about here, where the name is chosen.
+        if (save && named.exists() && !Boolean.TRUE.equals(getClientProperty(NO_OVERWRITE_PROMPT))) {
+            int r = JOptionPane.showConfirmDialog(dialog, named.getName() + " already exists.\nReplace it?",
+                    dialog.getTitle(), JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (r != JOptionPane.YES_OPTION) return;
         }
         answer(named);
     }

@@ -305,6 +305,21 @@ versions are pinned in `tools/versions`. The portable JDK (Eclipse Temurin, buil
 on an old glibc) is what lets the AppImage run across distributions rather than
 only on the build host. See `DEPENDENCIES.md`.
 
+## MCP server
+
+`mcp/opensuite_mcp.py` is an [MCP](https://modelcontextprotocol.io) server for
+Open Suite, along the lines of Burp's: an AI assistant in any MCP client can
+send HTTP requests through the suite, hand requests to Repeater, Intruder or
+the scanner, read the proxy history, start and follow scans, read findings and
+work with the scope. It speaks MCP over stdio on top of the suite's REST API
+(Settings > Suite > REST API), and needs only Python 3: no packages to install.
+See [mcp/README.md](mcp/README.md) for the setup and the tools.
+
+```sh
+python3 mcp/opensuite_mcp.py --check     # is the suite's REST service reachable?
+python3 mcp/test_opensuite_mcp.py        # the server's own tests
+```
+
 ## FAQ
 
 **Is there a free, open-source alternative to Burp Suite?**

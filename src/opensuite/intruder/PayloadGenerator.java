@@ -36,4 +36,11 @@ public interface PayloadGenerator {
      * payloads.
      */
     default void setBase(List<String> base) {}
+
+    /**
+     * Whether the payloads come from the value of the position they go into.
+     * A sniper attack then gives each position payloads made from its own
+     * value; where every position would otherwise get the first one's.
+     */
+    default boolean usesBase() { return false; }
 }

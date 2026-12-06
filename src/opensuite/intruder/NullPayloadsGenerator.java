@@ -38,6 +38,8 @@ class NullPayloadsGenerator extends AbstractGenerator {
         try { return Math.max(0, Integer.parseInt(countField.getText().trim())); } catch (Exception e) { return 0; }
     }
 
+    @Override public boolean usesBase() { return true; }
+
     @Override public String label() { return " null payloads"; }
     @Override public JComponent config() { return panel; }
 

@@ -38,6 +38,7 @@ public class CertificateAuthority {
     private static final int CA_KEY_SIZE = 2048;
     private static final int LEAF_KEY_SIZE = 2048;
     private static final String SIG_ALG = "SHA256WithRSA";
+    /** Locks only the in-memory keystore the leaf certificates are served from; never written anywhere. */
     private static final char[] PASSWORD = "opensuite".toCharArray();
     /** What the store was locked with before the product was renamed; such a store is still opened, then re-locked. */
     private static final char[] OLD_PASSWORD = "opentrap".toCharArray();
@@ -69,6 +70,7 @@ public class CertificateAuthority {
     public CertificateAuthority(Path dir) throws Exception {
         Files.createDirectories(dir);
         this.storePath = dir.resolve("ca.p12");
+        this.passPath = dir.resolve("ca.passphrase");
         if (!Files.exists(storePath)) generateCa();
         else {
             try { loadCa(); }
@@ -193,34 +195,78 @@ public class CertificateAuthority {
         return "-----BEGIN CERTIFICATE-----\n" + b64 + "\n-----END CERTIFICATE-----\n";
     }
 
+    /** Where the store's passphrase is kept, readable by its owner alone. */
+    private final Path passPath;
+
+    /**
+     * The passphrase the store is locked with: made for this installation when
+     * its authority was made, and kept beside the store. A copy of the store
+     * that leaves this machine (a backup, a folder shared by mistake) is then
+     * locked with something nobody can look up.
+     */
+    char[] storePassword() throws IOException {
+        if (Files.isReadable(passPath)) {
+            String kept = Files.readString(passPath).trim();
+            if (!kept.isEmpty()) return kept.toCharArray();
+        }
+        // No passphrase yet: the store, if there is one, is locked the way the
+        // first builds locked it.
+        return PASSWORD;
+    }
+
+    /** A new passphrase for the store, written where only its owner can read it. */
+    private char[] newPassphrase() throws IOException {
+        byte[] raw = new byte[32];
+        new java.security.SecureRandom().nextBytes(raw);
+        String made = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        Files.deleteIfExists(passPath);   // a new authority does not keep the old one's passphrase
+        try {
+            Files.createFile(passPath, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+        } catch (UnsupportedOperationException noPosix) {
+            Files.writeString(passPath, "");
+            ownerOnly(passPath);
+        }
+        Files.writeString(passPath, made + "\n");
+        return made.toCharArray();
+    }
+
     private void loadCa() throws Exception {
         KeyStore ks = KeyStore.getInstance("PKCS12");
-        char[] opened = PASSWORD;
+        char[] own = storePassword();
+        char[] opened = own;
         try (InputStream in = Files.newInputStream(storePath)) {
-            ks.load(in, PASSWORD);
+            ks.load(in, own);
         } catch (java.io.IOException wrong) {
-            // A store made before the rename: the same authority is kept, so the
-            // certificate already trusted in browsers goes on working.
             ks = KeyStore.getInstance("PKCS12");
-            try (InputStream in = Files.newInputStream(storePath)) { ks.load(in, OLD_PASSWORD); }
-            opened = OLD_PASSWORD;
+            opened = null;
+            // A store made before the passphrase of its own: locked the way the
+            // first builds locked it. The same authority is kept, so the
+            // certificate already trusted in browsers goes on working.
+            for (char[] was : new char[][]{PASSWORD, OLD_PASSWORD}) {
+                if (was == own) continue;
+                try (InputStream in = Files.newInputStream(storePath)) { ks.load(in, was); opened = was; break; }
+                catch (java.io.IOException alsoWrong) { ks = KeyStore.getInstance("PKCS12"); }
+            }
+            if (opened == null) throw wrong;
         }
         caCert = (X509Certificate) ks.getCertificate("ca");
         caKey = (PrivateKey) ks.getKey("ca", opened);
         if (caCert == null || caKey == null) { generateCa(); return; }
-        if (opened == OLD_PASSWORD) saveCa();
+        // Locked the old way, or by a passphrase of an authority that is gone: locked anew.
+        if (opened == PASSWORD || opened == OLD_PASSWORD || !Files.isReadable(passPath)) { newPassphrase(); saveCa(); }
     }
 
     /** Write the authority's key and certificate to the store. */
     private void saveCa() throws Exception {
+        char[] pw = storePassword();
         KeyStore ks = KeyStore.getInstance("PKCS12");
-        ks.load(null, PASSWORD);
-        ks.setKeyEntry("ca", caKey, PASSWORD, new Certificate[]{caCert});
+        ks.load(null, pw);
+        ks.setKeyEntry("ca", caKey, pw, new Certificate[]{caCert});
         // Written beside the store and moved over it: a write that fails part way leaves the old store whole.
         Path fresh = storePath.resolveSibling("ca.p12.new");
         try (OutputStream out = Files.newOutputStream(fresh,
                 StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-            ks.store(out, PASSWORD);
+            ks.store(out, pw);
         }
         ownerOnly(fresh);
         Files.move(fresh, storePath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -267,6 +313,7 @@ public class CertificateAuthority {
         ContentSigner signer = new JcaContentSignerBuilder(SIG_ALG).build(kp.getPrivate());
         caCert = new JcaX509CertificateConverter().getCertificate(b.build(signer));
         caKey = kp.getPrivate();
+        newPassphrase();   // a new authority is locked with a new passphrase
         saveCa();
     }
 

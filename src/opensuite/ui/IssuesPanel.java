@@ -49,7 +49,7 @@ public final class IssuesPanel extends JPanel {
         Ui.severityIconColumn(table, 2, 5, 6);
         advisory.setEditable(false);
         Advisory.clickable(advisory);
-        IssueMenu.install(table, ctx, r -> rows.get(table.convertRowIndexToModel(r)));
+        IssueMenu.install(table, () -> ctx, r -> rows.get(table.convertRowIndexToModel(r)));
         table.getSelectionModel().addListSelectionListener(e -> {
             int r = table.getSelectedRow();
             advisory.setText(r < 0 ? "" : Advisory.render(rows.get(table.convertRowIndexToModel(r))));

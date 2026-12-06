@@ -125,5 +125,13 @@ public final class ParameterParsingTest {
                     "{\"user\":\"admin\",\"broken\":");
             present(m, Param.Type.JSON, "user", "admin"); // what parsed before the break still shows
         });
+        Harness.test("header lines are rewritten from a list, the start line and the body left as they are", () -> {
+            HttpMessage m = new HttpMessage(Bytes.bytes("GET /x HTTP/1.1\r\nHost: a.test\r\nX-One: 1\r\nX-Two: 2\r\n\r\nbody"));
+            m.rewriteHead(List.of("X-Two: 2", "X-One: 1", "X-Three: 3"));
+            Expect.equal(Bytes.str(m.raw()), "GET /x HTTP/1.1\r\nX-Two: 2\r\nX-One: 1\r\nX-Three: 3\r\n\r\nbody", "reordered and added, the rest untouched");
+            m.rewriteHead(List.of());
+            Expect.equal(Bytes.str(m.raw()), "GET /x HTTP/1.1\r\n\r\nbody", "and all taken away");
+        });
+
     }
 }

@@ -299,6 +299,31 @@ public final class ProjectFileTest {
             } catch (Exception e) { throw new RuntimeException(e); }
         });
 
+        Harness.test("a new project over an old file's name replaces it whole, and nothing is left beside it", () -> {
+            try {
+                File f = tmp();
+                SuiteContext first = new SuiteContext();
+                StateIO.bindNew(first, f, StateIO.SaveOptions.fromSettings(first));
+                first.store().add(entry("/old", 50));
+                first.store().closeStore();
+                Expect.isTrue(f.isFile() && f.length() > 8, "the first project is on disk");
+
+                // The same name again: the session is bound to a store that ends up at that name.
+                SuiteContext second = new SuiteContext();
+                StateIO.bindNew(second, f, StateIO.SaveOptions.fromSettings(second));
+                Expect.isTrue(f.isFile(), "a file of that name is there");
+                Expect.equal(second.store().diskStore().path(), f.toPath(), "the open store is known by the file's name, so saves stay cheap");
+                try (var beside = Files.list(f.getParentFile().toPath())) {
+                    Expect.isTrue(beside.noneMatch(p -> p.getFileName().toString().contains(".replacing")),
+                            "the staged file went to the project's name, not left beside it");
+                }
+                second.store().add(entry("/new", 20));
+                StateIO.save(second, f);   // a bound save: were the store still named as staged, this would rewrite the file instead
+                second.store().closeStore();
+                Expect.equal(StateIO.readHistory(f, h -> { }).size(), 1, "only the new project's history is in the file: it started empty");
+            } catch (Exception e) { throw new RuntimeException(e); }
+        });
+
         Harness.test("a torn tail from a crash is dropped, the rest of the project opens", () -> {
             try {
                 SuiteContext ctx = new SuiteContext();

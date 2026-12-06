@@ -35,6 +35,8 @@ class CharacterBlocksGenerator extends AbstractGenerator {
         try { return Integer.parseInt(f.getText().trim()); } catch (Exception e) { return def; }
     }
 
+    @Override public boolean usesBase() { return true; }
+
     @Override public String label() { return " character blocks"; }
     @Override public JComponent config() { return panel; }
     @Override public int count() { return blocks(base.getText(), num(min, 0), num(max, 0), num(step, 0), CAP, true).size(); }

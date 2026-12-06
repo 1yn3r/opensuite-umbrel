@@ -69,7 +69,9 @@ public final class NetworkConfig {
      * first TLS connection of the process. They are the ones marked "requires restart".
      */
     public static void applyStartup(Settings s) {
-        if (s.getBool(TLS_UNBLOCK, true)) {
+        // Off unless asked for: emptied, the JVM also takes up the old protocols and
+        // ciphers everywhere in it, this service's own listener included.
+        if (s.getBool(TLS_UNBLOCK, false)) {
             // Old servers are exactly what gets tested; the suite must still be able to talk to them.
             java.security.Security.setProperty("jdk.tls.disabledAlgorithms", "");
         }
@@ -346,7 +348,7 @@ public final class NetworkConfig {
     /** Whether server certificates are checked (Verify upstream TLS). */
     public static boolean verifies() {
         Settings s = settings;
-        return s != null && s.getBool(TLS_VERIFY, false);
+        return s != null && s.getBool(TLS_VERIFY, true);
     }
 
     /** Whether connections to this host need a TLS context of their own: verified, or with a client certificate. */

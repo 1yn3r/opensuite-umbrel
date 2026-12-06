@@ -54,6 +54,18 @@ public final class WebSocketFrameTest {
             boolean verbatim = indexOf(wire, p) >= 0;
             Expect.isFalse(verbatim, "masked payload present verbatim");
         });
+        Harness.test("a frame that announces more than the limit is refused before its payload is read", () -> {
+            // Ten bytes of header say 100 MB follow; none does. The buffer is not to be taken out on their word.
+            byte[] big = {(byte) 0x81, (byte) 0x7F, 0, 0, 0, 0, 5, (byte) 0xF5, (byte) 0xE1, 0};
+            try {
+                WebSocketFrame.read(new ByteArrayInputStream(big));
+                Expect.isTrue(false, "the frame was read");
+            } catch (java.io.IOException expected) {
+                Expect.isTrue(expected.getMessage().contains("too large"), expected.getMessage());
+            }
+            Expect.isTrue(WebSocketFrame.MAX_PAYLOAD <= 256 * 1024 * 1024 && WebSocketFrame.MAX_PAYLOAD >= 1024 * 1024,
+                    "a limit that leaves room for real frames: " + WebSocketFrame.MAX_PAYLOAD);
+        });
     }
 
     private static int indexOf(byte[] hay, byte[] needle) {

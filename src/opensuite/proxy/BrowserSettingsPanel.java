@@ -10,7 +10,7 @@ import javax.swing.*;
 public class BrowserSettingsPanel extends OptionsPage {
 
     public BrowserSettingsPanel(SuiteContext ctx) {
-        boolean relaxNow = ctx.settings().getBool(BrowserFlags.RELAX_KEY, true);
+        boolean relaxNow = ctx.settings().getBool(BrowserFlags.RELAX_KEY, false);
         JCheckBox relax = Ui.check("relax browser security while testing", relaxNow);
         relax.addActionListener(e ->
                 ctx.settings().setBool(BrowserFlags.RELAX_KEY, relax.isSelected()));

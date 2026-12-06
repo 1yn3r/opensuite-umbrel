@@ -107,6 +107,7 @@ public class LogEntry implements Serializable {
         this.bodyDropped = src.bodyDropped;
         this.bodyTruncated = src.bodyTruncated;
         this.fullResponseLength = src.fullResponseLength;
+        this.offSiteMap = src.offSiteMap;   // or the next save forgot it was taken off the site map
     }
 
     public static void resetCounter() { SEQ.set(0); }
@@ -226,10 +227,14 @@ public class LogEntry implements Serializable {
         if (oreq != null)  { byte[] b = oreq.raw();  origReqOff  = store.append(ProjectStore.BODY, b); origReqLen  = b.length; }
         if (oresp != null) { byte[] b = oresp.raw(); origRespOff = store.append(ProjectStore.BODY, b); origRespLen = b.length; }
         offloaded = true;
-        originalResponse = null;
-        originalRequest = null;
-        response = null;
-        request = null;
+        // Each body is let go only if it is still the one just written. A response
+        // that arrived above while these were being appended (the request is
+        // logged first, and a slow disk makes the gap long) stays in memory
+        // until an update writes it; nulled here, it was lost for good.
+        if (originalResponse == oresp) originalResponse = null;
+        if (originalRequest == oreq) originalRequest = null;
+        if (response == resp) response = null;
+        if (request == req) request = null;
     }
     public HttpMessage originalRequest() {
         HttpMessage o = originalRequest;

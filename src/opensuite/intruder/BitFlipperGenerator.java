@@ -59,6 +59,8 @@ class BitFlipperGenerator extends AbstractGenerator {
         return m;
     }
 
+    @Override public boolean usesBase() { return fromPosition.isSelected(); }
+
     @Override public String label() { return " bit flipper"; }
     @Override public JComponent config() { return panel; }
 

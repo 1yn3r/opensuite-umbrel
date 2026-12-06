@@ -1994,13 +1994,14 @@ public class MessageEditor extends JPanel {
                     continue;
                 }
                 if (st != null && !st.getBool(opensuite.ui.settings.InterfacePages.inspectorKey(widget, "show"), true)) continue;
+                headerSource = null;   // set again by the two sections that list header lines
                 switch (widget) {
                     case "Request attributes" -> { if (haveReq) addSection(widget, attributeRows(req, true)); }
                     case "Request query parameters" -> { if (haveReq) addIfAny(widget, rows(req, Param.Type.URL)); }
                     case "Request body parameters" -> { if (haveReq) addIfAny(widget, rows(req, Param.Type.BODY, Param.Type.JSON, Param.Type.XML, Param.Type.MULTIPART)); }
                     case "Request cookies" -> { if (haveReq) addIfAny(widget, rows(req, Param.Type.COOKIE)); }
-                    case "Request headers" -> { if (haveReq) addIfAny(widget, headerRows(req)); }
-                    case "Response headers" -> { if (haveResp) addIfAny(widget, headerRows(resp)); }
+                    case "Request headers" -> { if (haveReq) { headerSource = req; addIfAny(widget, headerRows(req)); } }
+                    case "Response headers" -> { if (haveResp) { headerSource = resp; addIfAny(widget, headerRows(resp)); } }
                     default -> { }
                 }
             }
@@ -2022,6 +2023,10 @@ public class MessageEditor extends JPanel {
         }
 
         private boolean listEmpty;
+        /** The message whose header lines the section being added lists; null for any other kind of section. */
+        private HttpMessage headerSource;
+        /** Whether the section being added adds its rows as header lines, rather than as text in the Raw view. */
+        private boolean addingHeader;
         /** Sections the user has opened or closed by hand, which stay so while the message changes. */
         private final java.util.Map<String, Boolean> opened = new java.util.HashMap<>();
         /** Whether the section being built wraps its values. */
@@ -2373,10 +2378,12 @@ public class MessageEditor extends JPanel {
                 JLabel l = Ui.label("It's empty in here");
                 l.setForeground(Theme.MUTED);
                 l.setAlignmentX(CENTER_ALIGNMENT);
+                boolean headerEdit = editable && headerSource == message;   // the two header sections, for the message shown for editing
                 JButton add = Ui.button("Add");
-                add.setEnabled(editable);
+                add.setEnabled(headerEdit);
+                add.setToolTipText(headerEdit ? null : "Only header rows can be added from here.");
                 add.setAlignmentX(CENTER_ALIGNMENT);
-                add.addActionListener(e -> addRow());
+                add.addActionListener(e -> { addingHeader = headerEdit; addRow(); });
                 empty.add(l); empty.add(Box.createVerticalStrut(8)); empty.add(add);
                 empty.setAlignmentX(LEFT_ALIGNMENT);
                 empty.setMaximumSize(new Dimension(Integer.MAX_VALUE, empty.getPreferredSize().height));
@@ -2449,14 +2456,53 @@ public class MessageEditor extends JPanel {
             col.add(sp);
             JPanel foot = new JPanel(new FlowLayout(FlowLayout.RIGHT, 2, 2));
             foot.setOpaque(false);
-            foot.add(Glyphs.button(Glyphs.trash(14, Theme.MUTED), "Delete the selected row", () -> { if (editable) { int r = t.getSelectedRow(); if (r >= 0) { data.remove(r); m.fireTableDataChanged(); } } }));
-            foot.add(Glyphs.button(Glyphs.chevron(14, Theme.MUTED, 1), "Move down", () -> moveRow(t, m, data, 1)));
-            foot.add(Glyphs.button(Glyphs.chevron(14, Theme.MUTED, 2), "Move up", () -> moveRow(t, m, data, -1)));
-            foot.add(Glyphs.button(Glyphs.plus(14, Theme.MUTED), "Add a row", this::addRow));
+            // Only the header lines of the message shown for editing are changed
+            // from here, one row to one line. Other sections (parameters, cookies)
+            // describe what is in the message; their rows are read here, and
+            // edited in the text views.
+            final boolean headerEdit = editable && headerSource == message;   // the two header sections, for the message shown for editing
+            String why = editable ? "Only header rows can be changed from here; edit the message itself for the rest."
+                                  : "This message is read-only. Send it to Repeater to edit it.";
+            JButton delete = Glyphs.button(Glyphs.trash(14, Theme.MUTED), headerEdit ? "Delete the selected header" : why, () -> {
+                int r = t.getSelectedRow();
+                if (headerEdit && r >= 0) { final int at = r; editHeaderLines(lines -> { if (at >= lines.size()) return null; lines.remove(at); return lines; }); }
+            });
+            JButton down = Glyphs.button(Glyphs.chevron(14, Theme.MUTED, 1), headerEdit ? "Move down" : why, () -> moveHeaderRow(t, 1));
+            JButton up = Glyphs.button(Glyphs.chevron(14, Theme.MUTED, 2), headerEdit ? "Move up" : why, () -> moveHeaderRow(t, -1));
+            JButton add = Glyphs.button(Glyphs.plus(14, Theme.MUTED), headerEdit ? "Add a header" : why, () -> { addingHeader = headerEdit; addRow(); });
+            delete.setEnabled(headerEdit); down.setEnabled(headerEdit); up.setEnabled(headerEdit); add.setEnabled(headerEdit);
+            foot.add(delete);
+            foot.add(down);
+            foot.add(up);
+            foot.add(add);
             foot.setAlignmentX(LEFT_ALIGNMENT);
             foot.setMaximumSize(new Dimension(Integer.MAX_VALUE, foot.getPreferredSize().height));
             col.add(foot);
             return col;
+        }
+
+        /** Swap the selected header row with the one below or above it, in the message itself. */
+        private void moveHeaderRow(JTable t, int d) {
+            int r = t.getSelectedRow(), to = r + d;
+            if (r < 0 || to < 0) return;
+            editHeaderLines(lines -> {
+                if (to >= lines.size()) return null;
+                lines.add(to, lines.remove(r));
+                return lines;
+            });
+        }
+
+        /**
+         * Change the header lines of the message shown, as one edit the undo takes
+         * back. {@code change} is given a copy of the lines and returns them
+         * changed, or null to leave the message as it is.
+         */
+        private void editHeaderLines(java.util.function.UnaryOperator<List<String>> change) {
+            List<String> changed = change.apply(new ArrayList<>(message.headerLines()));
+            if (changed == null) return;
+            HttpMessage edited = message.copy();
+            edited.rewriteHead(changed);
+            replaceMessageUndoably(edited);
         }
 
         private void moveRow(JTable t, AbstractTableModel m, List<String[]> data, int d) {
@@ -2471,8 +2517,10 @@ public class MessageEditor extends JPanel {
             if (!editable) { JOptionPane.showMessageDialog(this, "This message is read-only. Send it to Repeater to edit it.", "Inspector", JOptionPane.INFORMATION_MESSAGE); return; }
             JTextField name = Ui.field(""), value = Ui.field("");
             JPanel f = Ui.form("Name:", name, "Value:", value);
-            if (JOptionPane.showConfirmDialog(this, f, "Add", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION && !name.getText().isBlank()) {
+            if (JOptionPane.showConfirmDialog(this, f, addingHeader ? "Add a header" : "Add", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION && !name.getText().isBlank()) {
                 String line = name.getText().strip() + ": " + value.getText();
+                // A header is added as the last header line of the message, wherever it was asked from.
+                if (addingHeader) { editHeaderLines(lines -> { lines.add(line); return lines; }); return; }
                 // Show Raw first: it is filled from the message when it becomes
                 // the shown view, and the insert below must land in that text.
                 views.setSelectedComponent(rawView);

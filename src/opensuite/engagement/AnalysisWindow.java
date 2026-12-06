@@ -24,33 +24,11 @@ public class AnalysisWindow extends JFrame {
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         String path = req == null || req.path() == null || req.path().isEmpty() ? "/" : req.path();
 
-        List<LogEntry> in = new ArrayList<>();
-        for (LogEntry e : ctx.store().all()) {
-            if (e.request() == null) continue;
-            if (!e.service().host().equalsIgnoreCase(svc.host()) || e.service().port() != svc.port()) continue;
-            if (FindWindow.under(e.request().path(), path)) in.add(e);
-        }
-        TargetAnalysis a = TargetAnalysis.of(in);
-
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(Ui.PLAIN);
-        tabs.addTab("Summary", summary(a, svc.url() + path));
-
-        DefaultTableModel dyn = model("Method", "URL", "Parameters", "Names");
-        for (TargetAnalysis.Url u : a.dynamicUrls()) {
-            dyn.addRow(new Object[]{u.method, u.url, u.parameters.size(), String.join(", ", u.parameters)});
-        }
-        tabs.addTab("Dynamic URLs", table(dyn, 70, 420, 90, 320));
-
-        DefaultTableModel stat = model("Method", "URL");
-        for (TargetAnalysis.Url u : a.staticUrls()) stat.addRow(new Object[]{u.method, u.url});
-        tabs.addTab("Static URLs", table(stat, 70, 830));
-
-        DefaultTableModel par = model("Name", "Type", "URLs", "Seen on");
-        for (TargetAnalysis.Parameter p : a.parameters()) {
-            par.addRow(new Object[]{p.name, String.join(", ", p.types), p.urls.size(), String.join("  ", p.urls)});
-        }
-        tabs.addTab("Parameters", table(par, 160, 110, 70, 560));
+        JLabel reading = Ui.label("Analysing the history under " + svc.url() + path + "...");
+        reading.setBorder(Ui.pad(10, 10, 10, 10));
+        tabs.addTab("Summary", reading);
 
         JPanel root = new JPanel(new BorderLayout());
         root.setBorder(Ui.pad(10, 10, 10, 10));
@@ -58,6 +36,43 @@ public class AnalysisWindow extends JFrame {
         setContentPane(root);
         setSize(960, 620);
         setLocationRelativeTo(ctx.frame());
+
+        // The history is read off the event thread, so the window is on screen
+        // at once; its tabs are filled when the analysis is in.
+        new SwingWorker<TargetAnalysis, Void>() {
+            @Override protected TargetAnalysis doInBackground() {
+                List<LogEntry> in = new ArrayList<>();
+                for (LogEntry e : ctx.store().all()) {
+                    if (e.request() == null) continue;
+                    if (!e.service().host().equalsIgnoreCase(svc.host()) || e.service().port() != svc.port()) continue;
+                    if (FindWindow.under(e.request().path(), path)) in.add(e);
+                }
+                return TargetAnalysis.of(in);
+            }
+            @Override protected void done() {
+                if (!isDisplayable()) return;   // closed while it was reading
+                TargetAnalysis a;
+                try { a = get(); } catch (Exception e) { return; }
+                tabs.removeAll();
+                tabs.addTab("Summary", summary(a, svc.url() + path));
+
+            DefaultTableModel dyn = model("Method", "URL", "Parameters", "Names");
+            for (TargetAnalysis.Url u : a.dynamicUrls()) {
+                dyn.addRow(new Object[]{u.method, u.url, u.parameters.size(), String.join(", ", u.parameters)});
+            }
+            tabs.addTab("Dynamic URLs", table(dyn, 70, 420, 90, 320));
+
+            DefaultTableModel stat = model("Method", "URL");
+            for (TargetAnalysis.Url u : a.staticUrls()) stat.addRow(new Object[]{u.method, u.url});
+            tabs.addTab("Static URLs", table(stat, 70, 830));
+
+            DefaultTableModel par = model("Name", "Type", "URLs", "Seen on");
+            for (TargetAnalysis.Parameter p : a.parameters()) {
+                par.addRow(new Object[]{p.name, String.join(", ", p.types), p.urls.size(), String.join("  ", p.urls)});
+            }
+            tabs.addTab("Parameters", table(par, 160, 110, 70, 560));
+            }
+        }.execute();
     }
 
     private static DefaultTableModel model(String... cols) {

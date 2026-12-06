@@ -1355,6 +1355,9 @@ public final class Ui {
     public static String truncate(String s, int max) {
         if (s == null) return "";
         if (s.length() <= max) return s;
-        return s.substring(0, 25) + "..." + s.substring(s.length() - 30);
+        if (max <= 5) return s.substring(0, Math.max(0, max));
+        // The start and the end are kept, for what a name begins with and for what tells two apart.
+        int head = Math.max(1, (max - 3) * 45 / 100), tail = Math.max(1, max - 3 - head);
+        return s.substring(0, head) + "..." + s.substring(s.length() - tail);
     }
 }

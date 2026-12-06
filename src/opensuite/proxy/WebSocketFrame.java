@@ -11,6 +11,13 @@ import java.io.InputStream;
  */
 public final class WebSocketFrame {
 
+    /**
+     * Largest frame read, in bytes. The length arrives before any payload does,
+     * and the buffer is taken out in one go, so without a limit a ten-byte
+     * header asks for gigabytes.
+     */
+    public static final int MAX_PAYLOAD = 64 * 1024 * 1024;
+
     public boolean fin;
     public int opcode;
     public byte[] payload = new byte[0];
@@ -31,7 +38,7 @@ public final class WebSocketFrame {
             len = 0;
             for (int i = 0; i < 8; i++) len = (len << 8) | readByte(in);
         }
-        if (len < 0 || len > Integer.MAX_VALUE - 8) throw new IOException("frame too large");
+        if (len < 0 || len > MAX_PAYLOAD) throw new IOException("frame too large: " + len + " bytes, over the " + MAX_PAYLOAD + " limit");
         byte[] mask = new byte[4];
         if (masked) readFully(in, mask);
         byte[] p = new byte[(int) len];

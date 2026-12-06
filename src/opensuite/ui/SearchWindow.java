@@ -90,25 +90,54 @@ public class SearchWindow extends JFrame {
         return sp;
     }
 
+    /**
+     * The search of the moment: the one whose answer is still to be shown. A
+     * search started later makes the earlier one's answer be dropped.
+     */
+    private int runGeneration;
+
     private void run() {
-        results.clear();
         String t = term.getText();
-        if (!t.isEmpty()) {
-            Pattern p = null;
-            if (regex.isSelected()) {
-                try { p = Pattern.compile(t, caseSensitive.isSelected() ? 0 : Pattern.CASE_INSENSITIVE); }
-                catch (Exception e) {
-                    JOptionPane.showMessageDialog(this, "Invalid regex: " + t, "Search", JOptionPane.ERROR_MESSAGE);
-                    return;
-                }
-            }
-            java.util.List<LogEntry> all = ctx.store().all();
-            searched = all.size();
-            for (LogEntry e : all) {
-                if (inScope.isSelected() && !ctx.scope().isInScope(e)) continue;
-                if (wanted(matches(e, t, p), negative.isSelected())) results.add(e);
+        final int generation = ++runGeneration;
+        if (t.isEmpty()) { results.clear(); publish(); return; }
+        Pattern p = null;
+        if (regex.isSelected()) {
+            try { p = Pattern.compile(t, caseSensitive.isSelected() ? 0 : Pattern.CASE_INSENSITIVE); }
+            catch (Exception e) {
+                JOptionPane.showMessageDialog(this, "Invalid regex: " + t, "Search", JOptionPane.ERROR_MESSAGE);
+                return;
             }
         }
+        // The options are read here, on the event thread; the search itself is
+        // not: it reads every body of the history, and on the event thread the
+        // window stood still until the last of them was read.
+        final String term0 = t;
+        final Pattern pattern = p;
+        final boolean sensitive = caseSensitive.isSelected(), onlyInScope = inScope.isSelected(), neg = negative.isSelected();
+        final boolean inReqHeaders = reqHeaders.isSelected(), inReqBody = reqBody.isSelected();
+        final boolean inRespHeaders = respHeaders.isSelected(), inRespBody = respBody.isSelected();
+        final java.util.List<LogEntry> all = ctx.store().all();
+        searched = all.size();
+        count.setText("Searching " + all.size() + " items...");
+        Thread worker = new Thread(() -> {
+            java.util.List<LogEntry> found = new ArrayList<>();
+            for (LogEntry e : all) {
+                if (generation != runGeneration) return;   // a newer search, or a closed window
+                if (onlyInScope && !ctx.scope().isInScope(e)) continue;
+                if (wanted(matches(e, term0, pattern, sensitive, inReqHeaders, inReqBody, inRespHeaders, inRespBody), neg)) found.add(e);
+            }
+            SwingUtilities.invokeLater(() -> {
+                if (generation != runGeneration) return;
+                results.clear();
+                results.addAll(found);
+                publish();
+            });
+        }, "suite-search");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void publish() {
         model.fireTableDataChanged();
         count.setText(results.size() + (results.size() == 1 ? " result" : " results"));
     }
@@ -119,18 +148,19 @@ public class SearchWindow extends JFrame {
     /** A negative search keeps the items the term is not in. */
     static boolean wanted(boolean found, boolean negative) { return found != negative; }
 
-    private boolean matches(LogEntry e, String t, Pattern p) {
-        return hit(e.request() == null ? null : e.request().headerText(), reqHeaders.isSelected(), t, p)
-            || hit(e.request() == null ? null : e.request().bodyText(), reqBody.isSelected(), t, p)
-            || hit(e.response() == null ? null : e.response().headerText(), respHeaders.isSelected(), t, p)
-            || hit(e.response() == null ? null : e.response().bodyText(), respBody.isSelected(), t, p);
+    static boolean matches(LogEntry e, String t, Pattern p, boolean sensitive,
+                           boolean inReqHeaders, boolean inReqBody, boolean inRespHeaders, boolean inRespBody) {
+        String lower = sensitive || p != null ? null : t.toLowerCase();
+        return hit(e.request() == null ? null : e.request().headerText(), inReqHeaders, t, lower, p)
+            || hit(e.request() == null ? null : e.request().bodyText(), inReqBody, t, lower, p)
+            || hit(e.response() == null ? null : e.response().headerText(), inRespHeaders, t, lower, p)
+            || hit(e.response() == null ? null : e.response().bodyText(), inRespBody, t, lower, p);
     }
 
-    private boolean hit(String hay, boolean enabled, String t, Pattern p) {
+    private static boolean hit(String hay, boolean enabled, String t, String lower, Pattern p) {
         if (!enabled || hay == null) return false;
         if (p != null) return p.matcher(hay).find();
-        return caseSensitive.isSelected() ? hay.contains(t)
-                : hay.toLowerCase().contains(t.toLowerCase());
+        return lower == null ? hay.contains(t) : hay.toLowerCase().contains(lower);
     }
 
     private void showSelected() {

@@ -36,6 +36,8 @@ class CaseSubstitutionGenerator extends AbstractGenerator {
         return m;
     }
 
+    @Override public boolean usesBase() { return true; }
+
     @Override public String label() { return " case substitution"; }
     @Override public JComponent config() { return panel; }
 

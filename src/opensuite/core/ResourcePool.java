@@ -123,6 +123,8 @@ public final class ResourcePool implements Serializable {
     }
 
     public static synchronized void addListener(Runnable r) { LISTENERS.add(r); }
+    /** Stop being told: a panel that is closed takes its listener with it, or it is kept for the session. */
+    public static synchronized void removeListener(Runnable r) { LISTENERS.remove(r); }
     public static void changed() {
         List<Runnable> ls;
         synchronized (ResourcePool.class) { ls = new ArrayList<>(LISTENERS); }

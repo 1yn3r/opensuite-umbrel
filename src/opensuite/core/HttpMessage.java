@@ -116,6 +116,20 @@ public class HttpMessage implements Serializable {
         setRaw(Bytes.concat(Bytes.bytes(sb.toString()), body()));
     }
 
+    /**
+     * Replace the header lines (those {@link #headerLines()} lists, the start
+     * line not among them) with {@code lines}, in the order given. The start
+     * line and the body are left as they are.
+     */
+    public void rewriteHead(List<String> lines) {
+        List<String> all = Bytes.lines(headerText());
+        StringBuilder sb = new StringBuilder();
+        if (!all.isEmpty()) sb.append(all.get(0)).append("\r\n");
+        for (String l : lines == null ? List.<String>of() : lines) sb.append(l).append("\r\n");
+        sb.append("\r\n");
+        setRaw(Bytes.concat(Bytes.bytes(sb.toString()), body()));
+    }
+
     public void removeHeader(String name) {
         List<String> lines = Bytes.lines(headerText());
         String want = name.toLowerCase(Locale.ROOT) + ":";

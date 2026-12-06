@@ -35,6 +35,8 @@ class CharacterFrobberGenerator extends AbstractGenerator {
         return fromString.isSelected() ? List.of(literal.getText()) : base;
     }
 
+    @Override public boolean usesBase() { return fromPosition.isSelected(); }
+
     @Override public String label() { return " character frobber"; }
     @Override public JComponent config() { return panel; }
 

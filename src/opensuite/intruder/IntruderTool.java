@@ -483,10 +483,28 @@ public class IntruderTool implements ToolModule {
         return new JMenu[]{ menu };
     }
 
+    /** Intruder > Attack results: the attacks kept out of sight, as the close dialog says they are. */
+    private void showAttackResults() {
+        java.util.List<ResultsWindow> live = ResultsWindow.live();
+        if (live.isEmpty()) {
+            JOptionPane.showMessageDialog(ctx.frame(), "No attack is running out of sight or kept in memory.",
+                    "Attack results", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        if (live.size() == 1) { live.get(0).showAgain(); return; }
+        String[] names = new String[live.size()];
+        for (int i = 0; i < names.length; i++) names[i] = live.get(i).getTitle();
+        Object pick = JOptionPane.showInputDialog(ctx.frame(), "Open which attack?", "Attack results",
+                JOptionPane.PLAIN_MESSAGE, null, names, names[names.length - 1]);
+        if (pick == null) return;
+        for (ResultsWindow w : live) if (w.getTitle().equals(pick)) { w.showAgain(); return; }
+    }
+
     private void fillMenu(JMenu menu) {
         menu.removeAll();
         AttackTab cur = current();
         menu.add(item("Start attack", () -> { if (current() != null) startAttack(current()); }));
+        menu.add(item("Attack results", this::showAttackResults));
         menu.add(item("Open saved attack", () -> ResultsWindow.openSaved(ctx, ctx.frame())));
         menu.add(item("Send to Repeater", this::sendToRepeater));
         menu.addSeparator();
@@ -589,6 +607,7 @@ public class IntruderTool implements ToolModule {
                     threads, follow, throttle, mode, window, engineOptions);
             window.setSaveToProject(engineOptions.saveToProject);
             window.setOnClose(engine::stop);
+            window.setStopControl(engine::stop);
             window.setPauseControl(engine::setPaused);
             window.setVisible(true);
             engine.start();

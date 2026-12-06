@@ -42,12 +42,13 @@ public final class ZapEngine {
      * (the headless browsers) plus ZAP's process group as a backstop.
      */
     private static final String WATCHDOG = """
-            port=; key=; prev=
+            port=; key=; prev=; keyfile=
             for a in "$@"; do
               [ "$prev" = "-port" ] && port=$a
-              case $a in api.key=*) key=${a#api.key=};; esac
+              [ "$prev" = "-configfile" ] && keyfile=$a
               prev=$a
             done
+            [ -n "$keyfile" ] && key=$(sed -n 's/^api.key=//p' "$keyfile" 2>/dev/null | head -n 1)
             # macOS has no setsid; job control gives the engine its own process group just the same.
             if command -v setsid >/dev/null 2>&1; then setsid "$@" & else set -m; "$@" & set +m; fi
             zap=$!
@@ -246,7 +247,9 @@ public final class ZapEngine {
         cmd.addAll(javaOptions());
         cmd.addAll(List.of("-jar", jar, "-daemon",
                 "-host", "127.0.0.1", "-port", String.valueOf(port),
-                "-config", "api.key=" + apiKey,
+                // The key goes in a file only this user can read, not in the command line: that is
+                // in plain sight of every other user of the machine (/proc, ps) for the engine's whole life.
+                "-configfile", writeKeyFile(home, apiKey),
                 "-config", "api.addrs.addr.name=127.0.0.1",
                 "-config", "api.addrs.addr.regex=false",
                 "-silent",
@@ -320,6 +323,35 @@ public final class ZapEngine {
             Thread.sleep(1500);
         }
         throw new IOException("Scan engine did not become ready in time");
+    }
+
+    /** The file giving the engine its API key: beside its other working files, readable by its owner alone. */
+    static final String KEY_FILE = "opensuite-api.properties";
+
+    /**
+     * Write the engine's API key where the engine reads it from ({@code -configfile}),
+     * for this run only. Returns the file's path.
+     */
+    static String writeKeyFile(Path home, String key) throws IOException {
+        Path file = home.resolve(KEY_FILE);
+        Files.deleteIfExists(file);   // an engine started earlier in this folder left its key there
+        try {
+            Files.createFile(file, java.nio.file.attribute.PosixFilePermissions.asFileAttribute(
+                    java.nio.file.attribute.PosixFilePermissions.fromString("rw-------")));
+        } catch (UnsupportedOperationException noPosix) {
+            Files.writeString(file, "");
+            java.nio.file.attribute.AclFileAttributeView acl =
+                    Files.getFileAttributeView(file, java.nio.file.attribute.AclFileAttributeView.class);
+            if (acl != null) {
+                acl.setAcl(java.util.List.of(java.nio.file.attribute.AclEntry.newBuilder()
+                        .setType(java.nio.file.attribute.AclEntryType.ALLOW)
+                        .setPrincipal(Files.getOwner(file))
+                        .setPermissions(java.util.EnumSet.allOf(java.nio.file.attribute.AclEntryPermission.class))
+                        .build()));
+            }
+        }
+        Files.writeString(file, "api.key=" + key + "\n");
+        return file.toString();
     }
 
     private boolean responds() {
@@ -417,6 +449,8 @@ public final class ZapEngine {
     }
 
     public synchronized void shutdown() {
+        // The key file has done its work once the engine has read it; it is not left behind.
+        if (home != null) { try { Files.deleteIfExists(home.resolve(KEY_FILE)); } catch (Exception ignore) { } }
         // Ask ZAP to stop the AJAX spider first, then shut down cleanly, so it
         // releases the headless browsers it drives. Every step is best-effort:
         // the watchdog and the forced kill below are the real guarantees, and a

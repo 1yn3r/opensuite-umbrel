@@ -50,3 +50,12 @@ if command -v cygpath >/dev/null 2>&1; then PREFS="$(cygpath -m "$PREFS")"; fi
 # nothing behind in the system's temporary folder.
 mkdir -p "$PREFS/tmp"
 java -Djava.io.tmpdir="$PREFS/tmp" -Dopensuite.fontSize=11 -Dopensuite.test.inMemorySettings=true -Djava.util.prefs.PreferencesFactory=opensuite.testkit.MemoryPreferences -cp "lib/*${S}build${S}build-tests" RunTests
+CODE=$?
+
+# The MCP server (mcp/) has tests of its own. They stand in for the REST API
+# the server calls, so they need neither the window nor the engine, only a Python.
+if command -v python3 >/dev/null 2>&1; then
+  echo
+  python3 -I mcp/test_opensuite_mcp.py || CODE=1
+fi
+exit $CODE

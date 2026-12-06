@@ -188,7 +188,10 @@ public final class TitleBar extends JPanel {
     private boolean cursorSet;
 
     private void installResizing() {
-        Toolkit.getDefaultToolkit().addAWTEventListener(ev -> {
+        // Toolkit-wide, so it holds the window until it is taken off: a frame that
+        // is closed (every settings window and attack results window is a new one)
+        // must not be kept whole for the rest of the session.
+        AWTEventListener listener = ev -> {
             if (!(ev instanceof MouseEvent e) || !frame.isShowing()) return;
             if (!(e.getSource() instanceof Component src) || SwingUtilities.getWindowAncestor(src) != frame && src != frame) return;
             Point s;
@@ -215,7 +218,13 @@ public final class TitleBar extends JPanel {
                 }
                 default -> { }
             }
-        }, AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_MOTION_EVENT_MASK);
+        };
+        Toolkit.getDefaultToolkit().addAWTEventListener(listener, AWTEvent.MOUSE_EVENT_MASK | AWTEvent.MOUSE_MOTION_EVENT_MASK);
+        frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosed(java.awt.event.WindowEvent e) {
+                Toolkit.getDefaultToolkit().removeAWTEventListener(listener);
+            }
+        });
     }
 
     /** The glass pane carries the resize cursor and, while it shows, takes the click. */
