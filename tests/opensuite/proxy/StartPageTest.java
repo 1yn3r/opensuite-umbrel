@@ -13,6 +13,9 @@ public final class StartPageTest {
             Expect.isTrue(html.contains("<h1>Open Suite, <span>open source.</span></h1>"), "the name in the banner");
             Expect.equal(html.split("<h2>").length - 1, 4, "four columns");
             Expect.equal(html.split("class=\"btn\"").length - 1, 5, "one button in the banner and one in each column");
+            Expect.isTrue(html.contains("href=\"https://scottsturrock.github.io/open-suite/docs/\""),
+                    "the documentation button links to the documentation site");
+            Expect.isTrue(!html.contains("#readme"), "the documentation button no longer points to the GitHub README");
             Expect.isTrue(html.contains("href=\"/cert/download\""), "the certificate link other browsers use");
             Expect.isTrue(!html.contains("<form") && !html.contains("<input") && !html.contains("<script"), "nothing to fill in or run");
         });
