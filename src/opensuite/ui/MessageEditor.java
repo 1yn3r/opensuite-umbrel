@@ -923,6 +923,24 @@ public class MessageEditor extends JPanel {
     }
 
     /**
+     * Re-indent the body for its content type (JSON, HTML, XML) in place, as
+     * one undo step, with Content-Length brought up to date. This is an edit
+     * the user asks for, from the editor's menu: a send never does it, so
+     * Repeater still sends exactly the bytes the editor holds, however they
+     * are laid out.
+     */
+    public void formatBody() {
+        if (!editable || message == null || message.body().length == 0) return;
+        String text = textOf(message);
+        String formatted = PrettyPrint.message(text, message.contentType());
+        if (formatted.equals(text)) return;
+        HttpMessage m = new HttpMessage(formatted.getBytes(charsetOf(message)));
+        m.updateContentLength();
+        replaceMessageUndoably(m);
+        refreshViews();
+    }
+
+    /**
      * The charset the message's text is shown in.
      *
      * <p>Bytes are held exactly as they arrived, so the default is ISO-8859-1,
@@ -2675,6 +2693,10 @@ public class MessageEditor extends JPanel {
             addItem(encoding, "Multipart", null, e -> changeBodyEncoding(opensuite.core.BodyEncoding.Kind.MULTIPART));
             addItem(encoding, "JSON", null, e -> changeBodyEncoding(opensuite.core.BodyEncoding.Kind.JSON));
             menu.add(encoding);
+            // Reformatting is a deliberate edit, never something a send does.
+            if (haveMessage && message.body().length > 0) {
+                addItem(menu, "Format body", Hotkeys.keyStroke(Hotkeys.bindingOf(settings(), "Format body")), e -> formatBody());
+            }
         }
         menu.addSeparator();
 
@@ -2847,6 +2869,7 @@ public class MessageEditor extends JPanel {
             java.util.Map.entry("Paste host / URL as request", Glyphs::clipboard),
             java.util.Map.entry("Copy", Glyphs::copy),
             java.util.Map.entry("Copy prettified", Glyphs::copy),
+            java.util.Map.entry("Format body", Glyphs::braces),
             java.util.Map.entry("Save selected text to file", Glyphs::save),
             java.util.Map.entry("Paste", Glyphs::clipboard),
             java.util.Map.entry("Paste text from file", Glyphs::clipboard),
@@ -2881,12 +2904,13 @@ public class MessageEditor extends JPanel {
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(s), null);
     }
 
-    private void addItem(JComponent menu, String label, KeyStroke ks, java.awt.event.ActionListener l) {
+    private JMenuItem addItem(JComponent menu, String label, KeyStroke ks, java.awt.event.ActionListener l) {
         JMenuItem mi = new JMenuItem(label);
         mi.setFont(Ui.PLAIN);
         if (ks != null) mi.setAccelerator(ks);
         mi.addActionListener(l);
         menu.add(mi);
+        return mi;
     }
 
     private JMenu sub(String label) {

@@ -125,6 +125,7 @@ public final class Hotkeys {
             new Action("For this directory", "Don't intercept requests", "", ""),
             new Action("For this file extension", "Don't intercept requests", "", ""),
             new Action("Form URL-encoded", "Edit", "", ""),
+            new Action("Format body", "Edit", "Ctrl+Shift+F", ""),
             new Action("Forward", "Intercept", "", ""),
             new Action("Forward all intercepted messages", "Intercept", "", ""),
             new Action("Forward intercepted message", "Intercept", "Ctrl+F", ""),

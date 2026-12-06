@@ -372,6 +372,22 @@ public final class Glyphs {
         });
     }
 
+    /** Curly braces: a body laid out as JSON. */
+    public static Icon braces(int size, Color c) {
+        return make(size, c, (g, s) -> {
+            Path2D left = new Path2D.Double();
+            left.moveTo(s * 0.42, s * 0.14);
+            left.curveTo(s * 0.24, s * 0.14, s * 0.34, s * 0.40, s * 0.18, s * 0.5);
+            left.curveTo(s * 0.34, s * 0.60, s * 0.24, s * 0.86, s * 0.42, s * 0.86);
+            g.draw(left);
+            Path2D right = new Path2D.Double();
+            right.moveTo(s * 0.58, s * 0.14);
+            right.curveTo(s * 0.76, s * 0.14, s * 0.66, s * 0.40, s * 0.82, s * 0.5);
+            right.curveTo(s * 0.66, s * 0.60, s * 0.76, s * 0.86, s * 0.58, s * 0.86);
+            g.draw(right);
+        });
+    }
+
     /** A ring with a plus in it: add a payload. */
     public static Icon ringPlus(int size, Color c) {
         return make(size, c, (g, s) -> {

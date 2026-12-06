@@ -7,7 +7,9 @@ import java.util.Set;
  * Pretty-printing for the Pretty view of a read-only message: JSON and markup
  * bodies are re-indented for reading, the way the reference shows them. Only
  * the text on screen changes; the message bytes are untouched, and an editable
- * message is never reformatted, because its Pretty view is what gets sent.
+ * message is not reformatted for display, because its Pretty view is what gets
+ * sent. Format body in the editor's menu is the one place that rewrites an
+ * editable message's body, and it does so only when the user asks.
  *
  * <p>Pure text functions, so they are unit tested. Each one returns its input
  * unchanged when the body is not what it expects, so a malformed body is shown

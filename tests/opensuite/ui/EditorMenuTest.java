@@ -76,5 +76,34 @@ public final class EditorMenuTest {
             Expect.isTrue(MessageEditor.requestFor("two words") == null, "not an address");
             Expect.isTrue(MessageEditor.requestFor("ftp://a.test/") == null, "not http");
         });
+
+        Harness.test("Format body is offered for a body, has Ctrl+Shift+F, and re-indents JSON once", () -> {
+            String[] got = new String[5];
+            try {
+                javax.swing.SwingUtilities.invokeAndWait(() -> {
+                    MessageEditor ed = new MessageEditor(null, MessageEditor.REQUEST, true);
+                    ed.setMessage(new HttpService("a.test", 443, true), new HttpMessage(Bytes.bytes(
+                            "POST /p HTTP/1.1\r\nHost: a.test\r\nContent-Type: application/json\r\nContent-Length: 7\r\n\r\n{\"a\":1}")));
+                    got[0] = labels(ed.buildMenu()).contains("Format body") ? "offered" : "missing";
+                    JMenuItem format = null;
+                    for (java.awt.Component c : ed.buildMenu().getComponents()) {
+                        if (c instanceof JMenuItem mi && "Format body".equals(mi.getText())) format = mi;
+                    }
+                    got[1] = format != null && format.getIcon() != null ? "icon" : "no icon";
+                    got[2] = format != null && Hotkeys.keyStroke("Ctrl+Shift+F").equals(format.getAccelerator())
+                            ? "Ctrl+Shift+F" : String.valueOf(format == null ? null : format.getAccelerator());
+                    // The suite's hotkey dispatcher finds the item in the editor's menu and clicks it.
+                    Hotkeys.perform(Hotkeys.bound(null, "Ctrl+Shift+F"), ed, null);
+                    HttpMessage after = new HttpMessage(ed.bytes());
+                    got[3] = after.bodyText();
+                    got[4] = after.header("Content-Length");
+                });
+            } catch (Exception e) { throw new RuntimeException(e); }
+            Expect.equal(got[0], "offered", "the item is in the menu");
+            Expect.equal(got[1], "icon", "the item carries an icon");
+            Expect.equal(got[2], "Ctrl+Shift+F", "the item shows its hotkey");
+            Expect.equal(got[3], "{\n  \"a\":1\n}", "the body is laid out");
+            Expect.equal(got[4], String.valueOf("{\n  \"a\":1\n}".length()), "Content-Length follows the new body");
+        });
     }
 }
