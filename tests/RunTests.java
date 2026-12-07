@@ -15,6 +15,7 @@ public final class RunTests {
         new opensuite.core.ParameterParsingTest().run();
         new opensuite.core.SettingsTest().run();
         new opensuite.core.HttpModeTest().run();
+        new opensuite.core.Http2RefusedHeaderTest().run();
         new opensuite.core.UpstreamProxyTest().run();
         new opensuite.core.ScanTaskEventsTest().run();
         new opensuite.core.ScopeDisplayTest().run();
@@ -37,6 +38,7 @@ public final class RunTests {
         new opensuite.engagement.EngagementToolsTest().run();
         new opensuite.decoder.DecoderTransformsTest().run();
         new opensuite.engine.AddonStoreTest().run();
+        new opensuite.engine.EngineKeyTest().run();
         new opensuite.ui.MessageEditorJsonTest().run();
         new opensuite.ui.EditorMenuTest().run();
         new opensuite.ui.RecentProjectsTest().run();
@@ -46,6 +48,7 @@ public final class RunTests {
         new opensuite.sequencer.TokenHandlingTest().run();
         new opensuite.organizer.OrganizerTest().run();
         new opensuite.engine.EngineMappingTest().run();
+        new opensuite.engine.ScanCheckHookTest().run();
         new opensuite.proxy.ProxyDefaultsTest().run();
         new opensuite.proxy.ProxyOptionsTest().run();
         new opensuite.proxy.TlsPassThroughTest().run();
@@ -56,6 +59,7 @@ public final class RunTests {
         new opensuite.proxy.HistoryFilterTest().run();
         new opensuite.proxy.HistoryToolFilterTest().run();
         new opensuite.burp.BurpProjectReaderTest().run();
+        new opensuite.proxy.HistorySaveTest().run();
         new opensuite.engine.ScanConfigStoreTest().run();
         new opensuite.engine.CrawlWatchTest().run();
         new opensuite.engine.ScanGateTest().run();
@@ -93,6 +97,7 @@ public final class RunTests {
         new opensuite.core.MessageCharsetTest().run();
         new opensuite.core.BodyEncodingTest().run();
         new opensuite.core.IssueAttributionTest().run();
+        new opensuite.core.IssueCheckTest().run();
         new opensuite.collaborator.CollaboratorPayloadTest().run();
         new opensuite.proxy.CertificateModeTest().run();
         new opensuite.proxy.CertificateAuthorityIsolationTest().run();
@@ -135,11 +140,16 @@ public final class RunTests {
         new opensuite.script.ScriptApiTest().run();
         new opensuite.script.ScriptCompilerTest().run();
         new opensuite.script.ScriptRunnerTest().run();
+        new opensuite.script.BodyDecoderTest().run();
+        new opensuite.script.EnabledScriptsTest().run();
+        new opensuite.script.ScriptLibraryTest().run();
+        new opensuite.script.ScanChecksTest().run();
         new opensuite.script.RequestDiffTest().run();
         new opensuite.script.SamplesTest().run();
         new opensuite.ui.CustomActionRunTest().run();
         new opensuite.extensions.ScriptLibraryCheckTest().run();
         new opensuite.extensions.ScriptRuntimeTest().run();
+        new opensuite.extensions.ScanCheckTabTest().run();
 
         System.exit(Harness.report());
     }
