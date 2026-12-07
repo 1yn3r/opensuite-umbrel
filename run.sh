@@ -64,4 +64,8 @@ if [ -r "$HOME/.opensuite/memory-mb" ]; then
     if [ -n "$MB" ] && [ "$MB" -ge 256 ]; then MEMORY=("-Xmx${MB}m"); fi
 fi
 export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
-exec java "${MEMORY[@]}" -XX:+UseG1GC -Xms64m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:G1PeriodicGCInterval=15000 "${ARGS[@]}" -jar "$DIR/dist/opensuite.jar" "$@"
+# macOS ships bash 3.2, where expanding an empty array under `set -u` is a
+# fatal "unbound variable" rather than an empty expansion. The ${a[@]+...}
+# form expands to nothing when the array is unset or empty, which is what bash
+# 4+ does for "${a[@]}" and what this script needs on both.
+exec java ${MEMORY[@]+"${MEMORY[@]}"} -XX:+UseG1GC -Xms64m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:G1PeriodicGCInterval=15000 ${ARGS[@]+"${ARGS[@]}"} -jar "$DIR/dist/opensuite.jar" "$@"
