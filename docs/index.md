@@ -1,7 +1,7 @@
 ---
 layout: default
 title: Open Suite
-description: A free, open-source alternative to Burp Suite - an intercepting proxy and web application security testing suite with Repeater, Intruder and Collaborator, powered by the ZAP engine.
+description: Free and open-source web security testing - an intercepting proxy and web application security testing suite with Repeater, Intruder and Collaborator, powered by the ZAP engine.
 ---
 
 <section class="hero">
@@ -125,8 +125,8 @@ description: A free, open-source alternative to Burp Suite - an intercepting pro
       <p>Short answers to the questions people ask most. The <a href="{{ site.baseurl }}/docs/faq/">full FAQ</a> goes into more detail.</p>
     </div>
     <div class="faq">
-      <details><summary>Is there a free, open-source alternative to Burp Suite?</summary><p>Yes. Open Suite offers the intercepting-proxy workflow with Proxy, Repeater, Intruder, Collaborator, Sequencer, Decoder and Comparer, under the AGPL v3.0 with no paid tier.</p></details>
-      <details><summary>How is this different from ZAP?</summary><p>Open Suite uses the ZAP engine for crawling and scanning and puts a proxy-first, Burp-style interface on top of it. All detection comes from ZAP.</p></details>
+      <details><summary>Is Open Suite an alternative to Burp Suite?</summary><p>Yes. Open Suite offers an intercepting-proxy workflow with Proxy, Repeater, Intruder, Collaborator, Sequencer, Decoder and Comparer, under the AGPL v3.0 with no paid tier. Burp Suite is a trademark of PortSwigger Ltd. Open Suite is an independent project and is not connected to or endorsed by PortSwigger.</p></details>
+      <details><summary>How is this different from ZAP?</summary><p>Open Suite uses the ZAP engine for crawling and scanning and puts a proxy-first interface on top of it. All detection comes from ZAP.</p></details>
       <details><summary>Which platforms are supported?</summary><p>64-bit Linux through an AppImage, macOS (Apple Silicon or Intel) through a disk image, and 64-bit Windows through a portable zip. Each bundles its own runtime, engine and browser. There are no Linux ARM64, Intel Mac or 32-bit builds yet.</p></details>
       <details><summary>Does anything need installing?</summary><p>No. Java, the scan engine and the testing browser are inside each download. On macOS you drag the app to Applications; on Windows you unpack the zip and run OpenSuite.exe.</p></details>
       <details><summary>Is it really free?</summary><p>Yes. Open Suite is released under the GNU AGPL v3.0. Every capability is open, with nothing reserved for a paid edition.</p></details>

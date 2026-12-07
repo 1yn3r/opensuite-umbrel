@@ -2,7 +2,7 @@
 
 <img src="icon/wordmark.svg" alt="Open Suite" height="56">
 
-<p>A free and open-source alternative to Burp Suite, built on the trusted ZAP engine.</p>
+<p>Free and open-source web security testing, built on the trusted ZAP engine.</p>
 
 <p>
 <a href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-x86_64.appimage"><img src="https://img.shields.io/badge/Download-AppImage%20for%20Linux-2F8BD0?style=for-the-badge&labelColor=414143&logo=linux&logoColor=white" alt="Download the latest AppImage for Linux"></a>
@@ -63,10 +63,10 @@ open source software possible - if Open Suite is useful to you, consider support
 
 ## Why we built it
 
-The most capable intercepting proxies, such as Burp Suite, are commercial and
-closed, with their most useful features behind a paid licence. ZAP is a
+The most capable intercepting proxies are commercial and closed, with their most
+useful features behind a paid licence. ZAP is a
 powerful open engine, but its interface is unfamiliar to the many testers who work
-proxy-first. Open Suite brings the two together: a familiar Burp-style workflow on
+proxy-first. Open Suite brings the two together: a proxy-first workflow on
 top of the trusted ZAP detection engine, open and familiar to anyone who has
 worked with an intercepting proxy before.
 
@@ -310,14 +310,14 @@ only on the build host. See `DEPENDENCIES.md`.
 
 ## FAQ
 
-**Is there a free, open-source alternative to Burp Suite?**
-Yes. Open Suite gives you the intercepting-proxy workflow Burp users know, with Proxy,
-Repeater, Intruder, Collaborator, Sequencer, Decoder and Comparer, under the AGPL-3.0
-with no paid tier and no feature gate.
+**Is Open Suite an alternative to Burp Suite?**
+Yes. Open Suite gives you an intercepting-proxy workflow with Proxy, Repeater,
+Intruder, Collaborator, Sequencer, Decoder and Comparer, under the AGPL-3.0 with no
+paid tier and no feature gate. Burp Suite is a trademark of PortSwigger Ltd. Open Suite is an independent project and is not connected to or endorsed by PortSwigger.
 
 **What is the difference between Open Suite and ZAP?**
-Open Suite uses the ZAP engine for crawling and scanning, and puts a familiar,
-Burp-style interface and workflow on top of it. If you trust ZAP's detection but want
+Open Suite uses the ZAP engine for crawling and scanning, and puts a proxy-first
+interface and workflow on top of it. If you trust ZAP's detection but want
 a proxy-first workspace, Open Suite is that front end.
 
 **Does it have Repeater, Intruder and a Collaborator?**
