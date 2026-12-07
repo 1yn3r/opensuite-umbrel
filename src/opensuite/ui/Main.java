@@ -186,6 +186,18 @@ public class Main {
                 return;
             }
 
+            // A .burp on the command line is imported into the temporary project
+            // instead, so a Burp engagement opens by handing the file to the app
+            // (Finder "Open With", or `run.sh engagement.burp`) and not only
+            // through Project > Import Burp project.
+            java.io.File argBurp = burpArg(launchArgs);
+            if (argBurp != null) {
+                Debug.log("importing Burp project from the command line: " + argBurp);
+                showMain.run();
+                opensuite.burp.BurpImport.importFile(ctx, frame, argBurp);
+                return;
+            }
+
             // Otherwise the project is chosen first, in a window of its own, and the main
             // window opens only once it has been: one window at a time, and nothing that
             // can sit locked behind a window the desktop failed to show.
@@ -221,6 +233,14 @@ public class Main {
                     }
                 }
                 case OPEN -> {
+                    // A Burp project opened from this dialog is imported rather
+                    // than restored: it is a different container (an object heap,
+                    // not the .osuite zip), so handing it to StateIO can only
+                    // fail with "not in correct format".
+                    if (isBurpFile(projectFile)) {
+                        opensuite.burp.BurpImport.importFile(ctx, frame, projectFile);
+                        break;
+                    }
                     // Off the event thread with a progress dialog: a large
                     // project must never freeze the window while it loads.
                     final String projectName = startup.projectName();
@@ -250,6 +270,20 @@ public class Main {
             if (StateIO.isProjectName(a)) return new java.io.File(a);
         }
         return null;
+    }
+
+    /** The first non-flag argument that names a Burp project file, or null. */
+    private static java.io.File burpArg(String[] args) {
+        for (String a : args) {
+            if (a == null || a.startsWith("--")) continue;
+            if (isBurpFile(new java.io.File(a))) return new java.io.File(a);
+        }
+        return null;
+    }
+
+    /** Whether {@code f} names a Burp Suite project, which is imported, not restored. */
+    private static boolean isBurpFile(java.io.File f) {
+        return f != null && f.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".burp");
     }
 
     /** Open an existing project file, or create one if it does not exist yet. */

@@ -21,6 +21,20 @@ than packed into the jar:
   fetched by `fetch-browser.sh`, or by the application itself the first time
   the browser is opened on a machine that has none.
 
+# Format research
+
+The Burp Suite project format is undocumented. `BurpProjectReader` was written
+from published reverse-engineering notes, not from PortSwigger's code:
+
+- **prub** — https://github.com/parsiya/prub (MIT): the outer header, object
+  descriptor tables, framed records and chunked-collection layout.
+- **burp2json** — https://github.com/cold-lapwing/burp2json: the Proxy,
+  Repeater and site-map field mappings, and the object-heap model.
+
+No code from either project is included here; both documented the format, and
+this reader is an independent implementation of it. Neither project is
+affiliated with Open Suite.
+
 # Organisation logos
 
 The logos in the "Supporting software freedom" section are each organisation's

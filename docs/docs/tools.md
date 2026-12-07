@@ -45,6 +45,12 @@ A project holds the crawl's pages, the traffic you captured by hand, and every f
 
 Project-scoped settings travel inside the project file, so a project you share carries the options that were in force when it was saved. Saved projects from older versions still open.
 
+### Importing a Burp Suite project
+
+Open Suite reads Proxy history out of a Burp Suite project file (`.burp`) without Burp installed: **Project > Import Burp project**, or hand the file to the app on the command line (`run.sh engagement.burp`), or choose it in the startup dialog under **Open existing project**. The entries land in **Proxy > HTTP history** labelled `burp`, so an import stays distinguishable from traffic this suite captured itself.
+
+What comes across is the Proxy history, with each exchange's original request and response bytes, its host, port and TLS state, kept exactly as Burp stored them. Repeater, Intruder and Scanner state are not carried over, and a streamed response (a Server-Sent Events stream, for instance) has no stored bytes in the format, so those exchanges arrive with an empty response and are counted in the import summary.
+
 ## Application settings
 
 Every tool's settings are in **one Settings dialog**, opened with the gear in the top bar or from the tool itself. That includes project options, session handling rules, the testing browser and its sandbox option, the scan configuration library, the Java environment used by extensions, and display options such as scaling and how menus are shown on a Mac.

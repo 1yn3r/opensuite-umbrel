@@ -55,6 +55,7 @@ public final class RunTests {
         new opensuite.proxy.WsMatchReplaceTest().run();
         new opensuite.proxy.HistoryFilterTest().run();
         new opensuite.proxy.HistoryToolFilterTest().run();
+        new opensuite.burp.BurpProjectReaderTest().run();
         new opensuite.engine.ScanConfigStoreTest().run();
         new opensuite.engine.CrawlWatchTest().run();
         new opensuite.engine.ScanGateTest().run();

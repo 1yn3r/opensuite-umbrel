@@ -16,6 +16,10 @@ Yes. Open Suite gives you the intercepting-proxy workflow Burp users know, with 
 
 Open Suite uses the OWASP ZAP engine for crawling and scanning and puts a familiar, Burp-style interface and workflow on top of it. ZAP runs headless as its own process; all detection comes from it, and its findings are mapped into Open Suite's issue view. If you trust ZAP's detection but want a proxy-first workspace, Open Suite is that front end. A small add-on of our own runs inside the engine for things its API does not offer. See [Tools and reference]({{ site.baseurl }}/docs/tools/).
 
+## Can I open the Burp Suite projects I already have?
+
+Yes, for the traffic in them. **Project > Import Burp project** reads a `.burp` project file directly — no Burp installation needed — and brings its Proxy history into **Proxy > HTTP history** with every request and response byte as it was captured, plus each exchange's host, port and TLS state. Repeater tabs, Intruder configuration and scan results are not part of what is imported. See [Tools and reference]({{ site.baseurl }}/docs/tools/#importing-a-burp-suite-project).
+
 ## Which tools and platforms does it support?
 
 The toolset includes Dashboard, Target, Proxy, Logger, Intruder, Repeater, Collaborator, Sequencer, Decoder, Comparer, Organizer, Extensions and Discover (with Scanner checks under Settings). It runs on Linux x86-64 (glibc 2.25 or newer), macOS 12 or later on Apple Silicon, and 64-bit Windows 10 or 11. There are no Linux ARM64, Intel Mac or 32-bit builds. See [Tools]({{ site.baseurl }}/docs/tools/) and [Install]({{ site.baseurl }}/docs/install/).

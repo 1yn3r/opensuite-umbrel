@@ -10,9 +10,11 @@
 /.opensuite/
 
 # Saved project files: full request/response history including session
-# cookies and tokens. Never commit one.
+# cookies and tokens. Never commit one. A Burp project file is the same kind of
+# data, and importing one is the point of src/opensuite/burp.
 *.osuite
 *.otrap
+*.burp
 
 # Editor / OS noise
 *.class
