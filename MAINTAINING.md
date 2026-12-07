@@ -95,7 +95,7 @@ Test a local build by hand (`./package-appimage.sh` makes
   summary, to compare by eye.
 - The second command refuses while a file is missing, makes the release public
   and latest, and verifies that the permanent links
-  `https://github.com/scottsturrock/open-suite/releases/latest/download/<file>`
+  `https://github.com/open-web-security/open-suite/releases/latest/download/<file>`
   resolve to the new tag.
 
 ### The macOS app

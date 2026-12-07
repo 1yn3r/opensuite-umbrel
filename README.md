@@ -5,17 +5,17 @@
 <p>A free and open-source alternative to Burp Suite, built on the trusted ZAP engine.</p>
 
 <p>
-<a href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-x86_64.appimage"><img src="https://img.shields.io/badge/Download-AppImage%20for%20Linux-EC673A?style=for-the-badge&labelColor=414143&logo=linux&logoColor=white" alt="Download the latest AppImage for Linux"></a>
+<a href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-x86_64.appimage"><img src="https://img.shields.io/badge/Download-AppImage%20for%20Linux-EC673A?style=for-the-badge&labelColor=414143&logo=linux&logoColor=white" alt="Download the latest AppImage for Linux"></a>
 &nbsp;
-<a href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-arm64.dmg"><img src="https://img.shields.io/badge/Download-Mac%20(Apple%20Silicon)-EC673A?style=for-the-badge&labelColor=414143&logo=apple&logoColor=white" alt="Download the latest disk image for Apple Silicon Macs"></a>
+<a href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-arm64.dmg"><img src="https://img.shields.io/badge/Download-Mac%20(Apple%20Silicon)-EC673A?style=for-the-badge&labelColor=414143&logo=apple&logoColor=white" alt="Download the latest disk image for Apple Silicon Macs"></a>
 &nbsp;
-<a href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-x64.dmg"><img src="https://img.shields.io/badge/Download-Mac%20(Intel)-EC673A?style=for-the-badge&labelColor=414143&logo=apple&logoColor=white" alt="Download the latest disk image for Intel Macs"></a>
+<a href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-x64.dmg"><img src="https://img.shields.io/badge/Download-Mac%20(Intel)-EC673A?style=for-the-badge&labelColor=414143&logo=apple&logoColor=white" alt="Download the latest disk image for Intel Macs"></a>
 &nbsp;
-<a href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-windows-x64.zip"><img src="https://img.shields.io/badge/Download-Windows-EC673A?style=for-the-badge&labelColor=414143&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDFoMTAuNXYxMC41SDF6TTEyLjUgMUgyM3YxMC41SDEyLjV6TTEgMTIuNWgxMC41VjIzSDF6TTEyLjUgMTIuNUgyM1YyM0gxMi41eiIvPjwvc3ZnPg%3D%3D" alt="Download the latest zip for 64-bit Windows"></a>
+<a href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-windows-x64.zip"><img src="https://img.shields.io/badge/Download-Windows-EC673A?style=for-the-badge&labelColor=414143&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xIDFoMTAuNXYxMC41SDF6TTEyLjUgMUgyM3YxMC41SDEyLjV6TTEgMTIuNWgxMC41VjIzSDF6TTEyLjUgMTIuNUgyM1YyM0gxMi41eiIvPjwvc3ZnPg%3D%3D" alt="Download the latest zip for 64-bit Windows"></a>
 &nbsp;
-<a href="https://github.com/scottsturrock/open-suite/releases/latest"><img src="https://img.shields.io/badge/All%20releases-414143?style=for-the-badge&logo=github&logoColor=white" alt="All releases"></a>
+<a href="https://github.com/open-web-security/open-suite/releases/latest"><img src="https://img.shields.io/badge/All%20releases-414143?style=for-the-badge&logo=github&logoColor=white" alt="All releases"></a>
 &nbsp;
-<a href="https://github.com/scottsturrock/open-suite/stargazers"><img src="https://img.shields.io/github/stars/scottsturrock/open-suite?style=for-the-badge&logo=github&logoColor=white&label=Star&labelColor=414143&color=EC673A" alt="Star on GitHub"></a>
+<a href="https://github.com/open-web-security/open-suite/stargazers"><img src="https://img.shields.io/github/stars/open-web-security/open-suite?style=for-the-badge&logo=github&logoColor=white&label=Star&labelColor=414143&color=EC673A" alt="Star on GitHub"></a>
 &nbsp;
 <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-AGPL--3.0-414143?style=for-the-badge" alt="Licence: GNU AGPL v3.0"></a>
 </p>
@@ -26,7 +26,7 @@ Download and run it:
 
 ```sh
 f=opensuite-x86_64.appimage \
-  && wget https://github.com/scottsturrock/open-suite/releases/latest/download/$f \
+  && wget https://github.com/open-web-security/open-suite/releases/latest/download/$f \
   && chmod +x $f \
   && ./$f
 ```
@@ -102,7 +102,7 @@ licence.
 </table>
 
 More screenshots are on the
-[project site](https://scottsturrock.github.io/open-suite/#screenshots).
+[project site](https://open-web-security.github.io/open-suite/#screenshots).
 
 ## Help build Open Suite
 
@@ -219,7 +219,7 @@ audited as you browse.
 Download the one file and run it. There is nothing to install: the AppImage
 carries its own Java runtime, the scan engine and the testing browser inside it.
 
-**[Download the latest AppImage](https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-x86_64.appimage)** - this link always points at the newest release.
+**[Download the latest AppImage](https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-x86_64.appimage)** - this link always points at the newest release.
 
 Linux does not let a freshly downloaded file run until you allow it, so the
 first time you need to mark it runnable. The quickest way, no terminal needed:
@@ -232,7 +232,7 @@ Prefer the terminal? One command does the same:
 
 ```sh
 f=opensuite-x86_64.appimage \
-  && wget https://github.com/scottsturrock/open-suite/releases/latest/download/$f \
+  && wget https://github.com/open-web-security/open-suite/releases/latest/download/$f \
   && chmod +x $f \
   && ./$f
 ```
@@ -244,8 +244,8 @@ later.
 
 ### macOS
 
-**[Download the latest Mac disk image for Apple Silicon](https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-arm64.dmg)**
-or **[for Intel Macs](https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-x64.dmg)**
+**[Download the latest Mac disk image for Apple Silicon](https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-arm64.dmg)**
+or **[for Intel Macs](https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-x64.dmg)**
 (macOS 12 or later). Open it and drag **Open Suite** to
 Applications. Like the AppImage it carries its own Java runtime, the scan
 engine and the browser.
@@ -259,12 +259,12 @@ window under the system title bar (Settings > User interface > Display can merge
 them into Open Suite's own title bar instead).
 
 The Mac version is new. If something does not work on your Mac, please
-[open an issue](https://github.com/scottsturrock/open-suite/issues) and say which
+[open an issue](https://github.com/open-web-security/open-suite/issues) and say which
 Mac and macOS version you have.
 
 ### Windows (64-bit)
 
-**[Download the latest Windows zip](https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-windows-x64.zip)**
+**[Download the latest Windows zip](https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-windows-x64.zip)**
 (Windows 10 or 11, 64-bit). Unpack it anywhere and run **OpenSuite.exe** in the
 **OpenSuite** folder. Nothing is installed: like the AppImage it carries its own
 Java runtime, the scan engine and the browser, and it runs from wherever the
@@ -274,7 +274,7 @@ The program is not signed, so Windows SmartScreen asks once before the first
 start. Click **More info**, then **Run anyway**; it starts normally from then on.
 
 The Windows version is new. If something does not work on your machine, please
-[open an issue](https://github.com/scottsturrock/open-suite/issues) and say which
+[open an issue](https://github.com/open-web-security/open-suite/issues) and say which
 Windows version you have.
 
 The fastest way to test a target is the built-in browser: on the **Proxy** tab

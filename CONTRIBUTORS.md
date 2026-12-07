@@ -6,7 +6,7 @@ will be added.
 
 ## Maintainers
 
-- scottsturrock - project maintainer; reviews and merges contributions, maintains releases.
+- open-web-security - project maintainer; reviews and merges contributions, maintains releases.
 
 ## Contributors
 

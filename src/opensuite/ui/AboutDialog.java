@@ -12,8 +12,8 @@ public final class AboutDialog {
 
     private AboutDialog() {}
 
-    private static final String REPO = "https://github.com/scottsturrock/open-suite";
-    private static final String SITE = "https://scottsturrock.github.io/open-suite/";
+    private static final String REPO = "https://github.com/open-web-security/open-suite";
+    private static final String SITE = "https://open-web-security.github.io/open-suite/";
 
     public static void show(Component parent) {
         JPanel panel = new JPanel(new BorderLayout(18, 0));

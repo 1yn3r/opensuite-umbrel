@@ -11,7 +11,7 @@ package opensuite.proxy;
 final class StartPage {
     private StartPage() {}
 
-    private static final String HOME = "https://github.com/scottsturrock/open-suite";
+    private static final String HOME = "https://github.com/open-web-security/open-suite";
 
     /** The two-tone cloud of the application icon, drawn for a dark ground. */
     private static final String LOGO =
