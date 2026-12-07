@@ -20,9 +20,23 @@ public class HistoryModel extends AbstractTableModel {
     private final List<LogEntry> shown = new ArrayList<>();
     private final DateFormat fmt = new java.text.SimpleDateFormat("HH:mm:ss d MMM yyyy");
     private java.util.function.Predicate<LogEntry> filter = e -> true;
-    private String toolFilter;
+    /**
+     * Tools whose exchanges this table shows. The proxy's own traffic is
+     * "proxy"; traffic imported from another tool's project keeps its own label
+     * (a Burp import is "burp") but still belongs in this history, so the filter
+     * is a set rather than one name.
+     */
+    private final java.util.Set<String> toolFilter;
 
-    public HistoryModel(String toolFilter) { this.toolFilter = toolFilter; }
+    public HistoryModel(String... tools) {
+        this.toolFilter = tools == null || tools.length == 0
+                ? java.util.Set.of()
+                : java.util.Set.of(tools);
+    }
+
+    private boolean shows(LogEntry e) {
+        return toolFilter.isEmpty() || toolFilter.contains(e.tool());
+    }
 
     public void setFilter(java.util.function.Predicate<LogEntry> f) {
         this.filter = f == null ? e -> true : f;
@@ -30,7 +44,7 @@ public class HistoryModel extends AbstractTableModel {
     }
 
     public synchronized void add(LogEntry e) {
-        if (toolFilter != null && !toolFilter.equals(e.tool())) return;
+        if (!shows(e)) return;
         all.add(e);
         if (filter.test(e)) {
             shown.add(e);
@@ -54,7 +68,7 @@ public class HistoryModel extends AbstractTableModel {
     public synchronized void reload(java.util.List<LogEntry> entries) {
         all.clear();
         for (LogEntry e : entries) {
-            if (toolFilter == null || toolFilter.equals(e.tool())) all.add(e);
+            if (shows(e)) all.add(e);
         }
         reapply();
     }

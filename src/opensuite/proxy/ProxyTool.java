@@ -591,7 +591,10 @@ public class ProxyTool implements ToolModule {
         HistoryPanel(SuiteContext ctx, ProxyServer server) {
             super(new BorderLayout());
             this.ctx = ctx;
-            this.model = new HistoryModel("proxy");
+            // The tools whose exchanges this history shows: its own traffic, and
+            // an imported Burp project. Named here as strings so the proxy does
+            // not depend on the importer's package.
+            this.model = new HistoryModel("proxy", "burp");
             this.filter.scope = ctx.scope();
             this.table = new JTable(model);
             this.reqView = new MessageEditor(ctx, MessageEditor.REQUEST, false);
@@ -632,17 +635,21 @@ public class ProxyTool implements ToolModule {
             opensuite.ui.RowSelection.watch(table, model::at, this::showSelected);
             new HistoryContextMenu(ctx, table, model).install();
 
-            server.setObserver(new ProxyServer.Observer() {
-                public void exchangeLogged(LogEntry entry) {
-                    SwingUtilities.invokeLater(() -> model.add(entry));
-                }
-                public void statusChanged(String text) {}
-            });
-            // A restored project replaces the history wholesale: reload the
-            // table once from the store rather than leaving it empty.
+            // The table is fed from the message store rather than from the proxy
+            // server's observer: the proxy adds every exchange it logs to the
+            // store, so this one path covers both live traffic and anything else
+            // recorded into it — a Burp project import, for instance, never
+            // reaches the proxy server at all.
             ctx.store().addListener(new MessageStore.Listener() {
-                @Override public void entryAdded(LogEntry e) {}
-                @Override public void entryUpdated(LogEntry e) {}
+                @Override public void entryAdded(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.add(e));
+                }
+                @Override public void entryUpdated(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.updated(e));
+                }
+                @Override public void entryRemoved(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.remove(e));
+                }
                 @Override public void reloaded(java.util.List<LogEntry> all) {
                     SwingUtilities.invokeLater(() -> model.reload(all));
                 }
