@@ -22,7 +22,7 @@ description: Download Open Suite for Linux, macOS or Windows, with system requir
           <li>Runs across mainstream distributions</li>
           <li>Java, ZAP engine and browser bundled</li>
         </ul>
-        <a class="btn btn-primary" href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-x86_64.appimage">Download AppImage</a>
+        <a class="btn btn-primary" href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-x86_64.appimage">Download AppImage</a>
       </div>
       <div class="tile" id="macos">
         <h2>{% include os-mac.html %} macOS</h2>
@@ -32,8 +32,8 @@ description: Download Open Suite for Linux, macOS or Windows, with system requir
           <li>Ad hoc signed, not notarised by Apple</li>
           <li>Java, ZAP engine and browser bundled</li>
         </ul>
-        <a class="btn btn-primary" href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-arm64.dmg">Apple Silicon DMG</a>
-        <a class="btn btn-primary" href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-macos-x64.dmg">Intel DMG</a>
+        <a class="btn btn-primary" href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-arm64.dmg">Apple Silicon DMG</a>
+        <a class="btn btn-primary" href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-macos-x64.dmg">Intel DMG</a>
       </div>
       <div class="tile" id="windows">
         <h2>{% include os-windows.html %} Windows x64</h2>
@@ -43,7 +43,7 @@ description: Download Open Suite for Linux, macOS or Windows, with system requir
           <li>Not signed, so SmartScreen asks once</li>
           <li>Java, ZAP engine and browser bundled</li>
         </ul>
-        <a class="btn btn-primary" href="https://github.com/scottsturrock/open-suite/releases/latest/download/opensuite-windows-x64.zip">Download ZIP</a>
+        <a class="btn btn-primary" href="https://github.com/open-web-security/open-suite/releases/latest/download/opensuite-windows-x64.zip">Download ZIP</a>
       </div>
     </div>
 
@@ -74,7 +74,7 @@ description: Download Open Suite for Linux, macOS or Windows, with system requir
       <h3>Linux</h3>
       <p>Make the AppImage executable and start it. In a file manager, right-click the file, open Properties, then the Permissions tab and tick <em>Allow executing file as a program</em>. Or use a terminal:</p>
       <pre class="copy"><code>f=opensuite-x86_64.appimage \
-  &amp;&amp; wget https://github.com/scottsturrock/open-suite/releases/latest/download/$f \
+  &amp;&amp; wget https://github.com/open-web-security/open-suite/releases/latest/download/$f \
   &amp;&amp; chmod +x $f \
   &amp;&amp; ./$f</code><button type="button" aria-label="Copy the commands">Copy</button></pre>
       <p>On distributions that restrict unprivileged user namespaces, the bundled browser needs Settings &gt; Tools &gt; Browser &gt; <em>Allow Open Suite's browser to run without a sandbox</em>.</p>
@@ -86,10 +86,10 @@ description: Download Open Suite for Linux, macOS or Windows, with system requir
       <p>Unpack the zip anywhere and run <code>OpenSuite.exe</code> in the <code>OpenSuite</code> folder. The program is not signed, so SmartScreen may ask once: choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
 
       <h2>Verify your download</h2>
-      <p>Downloads come from the <a href="https://github.com/scottsturrock/open-suite/releases">official GitHub releases</a>, where each release lists a <em>Checksums (SHA-256)</em> section in its notes alongside the SHA-256 digest GitHub displays for each asset. Verification steps for every platform are in <a href="{{ site.baseurl }}/docs/verify/">verify a download</a>.</p>
+      <p>Downloads come from the <a href="https://github.com/open-web-security/open-suite/releases">official GitHub releases</a>, where each release lists a <em>Checksums (SHA-256)</em> section in its notes alongside the SHA-256 digest GitHub displays for each asset. Verification steps for every platform are in <a href="{{ site.baseurl }}/docs/verify/">verify a download</a>.</p>
 
       <h2>Release notes and older releases</h2>
-      <p>The <a href="https://github.com/scottsturrock/open-suite/releases">releases page</a> lists every version with its notes and all assets, including older builds. The <code>latest/download</code> links above always resolve to the newest release; check the tag on the releases page when you need a specific build. Updating and removing each format is covered in <a href="{{ site.baseurl }}/docs/update-uninstall/">update and uninstall</a>.</p>
+      <p>The <a href="https://github.com/open-web-security/open-suite/releases">releases page</a> lists every version with its notes and all assets, including older builds. The <code>latest/download</code> links above always resolve to the newest release; check the tag on the releases page when you need a specific build. Updating and removing each format is covered in <a href="{{ site.baseurl }}/docs/update-uninstall/">update and uninstall</a>.</p>
     </div>
   </div>
 </section>
