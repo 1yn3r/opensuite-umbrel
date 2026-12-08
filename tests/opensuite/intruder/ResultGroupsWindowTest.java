@@ -66,6 +66,7 @@ public final class ResultGroupsWindowTest {
                 w.groupsPanel().chooseRow(0);
                 w.groupsPanel().showSelected();
                 Expect.equal(w.shownRows(), 1, "only the odd answer");
+                Expect.isTrue(w.groupNoteShown(), "the results say a group is shown");
             });
             add(w, ok(4, "root", "welcome back root"), ok(5, "c", "wrong password"));
             edt(() -> Expect.equal(w.shownRows(), 1, "the odd group has no new row yet, and the common one stays hidden"));
@@ -74,6 +75,20 @@ public final class ResultGroupsWindowTest {
                 Expect.equal(w.shownRows(), 2, "a later row of the same length joins it");
                 w.groupsPanel().showAll();
                 Expect.equal(w.shownRows(), 6, "all rows again");
+                Expect.isTrue(!w.groupNoteShown(), "and the note goes");
+            });
+        });
+
+        Harness.test("changing the rule clears a chosen group, which would mean nothing under the new rule", () -> {
+            ResultsWindow w = window();
+            add(w, ok(1, "alpha", "no user alpha here"), ok(2, "bravo-long", "no user bravo-long here"), ok(3, "root", "welcome root"));
+            edt(() -> {
+                w.groupsPanel().chooseRow(0);
+                w.groupsPanel().showSelected();
+                Expect.equal(w.shownRows(), 1, "one group shown");
+                w.groupsPanel().chooseRule(ResultGroups.Rule.STATUS_BODY);
+                Expect.equal(w.shownRows(), 3, "every row again");
+                Expect.isTrue(!w.groupNoteShown(), "no note");
             });
         });
     }

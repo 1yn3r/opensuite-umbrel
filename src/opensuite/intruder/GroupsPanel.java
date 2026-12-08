@@ -19,18 +19,20 @@ import java.util.function.Consumer;
  */
 final class GroupsPanel extends JPanel {
 
+    private static final String INTRO = "The results of the attack, counted. The groups with the fewest results come first, because they are the ones that differ.";
+
     private final ResultGroups groups;
     private final java.util.function.Supplier<List<ResultsWindow.Result>> all;
-    private final Consumer<String> show;
+    private final Consumer<ResultGroups.Group> show;
     private final Runnable showAll;
     private final JComboBox<ResultGroups.Rule> ruleBox = Ui.combo(ResultGroups.Rule.values());
-    private final DefaultTableModel model = new DefaultTableModel(new Object[]{"Count", "Status", "Length", "Example payload"}, 0) {
+    private final DefaultTableModel model = new DefaultTableModel(new Object[]{"Count", "Answer", "Example payload"}, 0) {
         @Override public boolean isCellEditable(int r, int c) { return false; }
-        @Override public Class<?> getColumnClass(int c) { return c == 3 ? String.class : Integer.class; }
+        @Override public Class<?> getColumnClass(int c) { return c == 0 ? Integer.class : String.class; }
     };
     private final JTable table = new JTable(model);
     private final JButton showButton = Ui.button("Show these rows", "Show only the rows of the selected group in the results");
-    private final JButton allButton = Ui.button("Show all", "Show every row again");
+    private final JButton allButton = Ui.button("Show all results", "Show every row again");
     private final JTextArea note = Ui.note("");
     private final javax.swing.Timer later = new javax.swing.Timer(200, e -> refreshNow());
     private List<ResultGroups.Group> shown = List.of();
@@ -38,11 +40,11 @@ final class GroupsPanel extends JPanel {
     /**
      * @param groups  the counts this panel shows
      * @param all     every result kept so far, for counting again when the rule changes
-     * @param show    called with the key of the group whose rows are wanted
+     * @param show    called with the group whose rows are wanted
      * @param showAll called to show every row again
      */
     GroupsPanel(ResultGroups groups, java.util.function.Supplier<List<ResultsWindow.Result>> all,
-                Consumer<String> show, Runnable showAll) {
+                Consumer<ResultGroups.Group> show, Runnable showAll) {
         super(new BorderLayout(0, 8));
         this.groups = groups;
         this.all = all;
@@ -55,17 +57,23 @@ final class GroupsPanel extends JPanel {
         ruleBox.setSelectedItem(groups.rule());
         ruleBox.addActionListener(e -> {
             ResultGroups.Rule r = (ResultGroups.Rule) ruleBox.getSelectedItem();
-            if (r != null && r != groups.rule()) { groups.rule(r, all.get()); refreshNow(); }
+            if (r != null && r != groups.rule()) { groups.rule(r, all.get()); showAll.run(); refreshNow(); }   // a group of the old rule means nothing now
         });
         Ui.styleTable(table);
-        Ui.proportionalWidths(table, 1, 1, 1, 5);
+        Ui.proportionalWidths(table, 1, 3, 4);
         table.setAutoCreateRowSorter(false);
         table.getSelectionModel().addListSelectionListener(e -> showButton.setEnabled(table.getSelectedRow() >= 0));
         showButton.setEnabled(false);
         showButton.addActionListener(e -> showSelected());
+        table.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2) showSelected(); }
+        });
+        table.getInputMap(WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "showGroup");
+        table.getActionMap().put("showGroup", new javax.swing.AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) { showSelected(); }
+        });
         allButton.addActionListener(e -> showAll());
-        note.setText("The answers of the attack, counted. The groups with the fewest answers come first, "
-                + "because they are the ones that differ.");
+        note.setText(INTRO);
 
         JPanel head = Ui.vbox(note, Ui.form("Group by:", Ui.natural(ruleBox)), Ui.row(showButton, allButton));
         add(head, BorderLayout.NORTH);
@@ -84,21 +92,19 @@ final class GroupsPanel extends JPanel {
         model.setRowCount(0);
         for (ResultGroups.Group g : shown) {
             ResultsWindow.Result e = g.example();
-            boolean answered = e.response() != null;
-            model.addRow(new Object[]{g.count(), answered ? e.status() : null, answered ? e.length() : null,
-                    e.payload() == null ? "" : e.payload()});
+            model.addRow(new Object[]{g.count(), g.label(), e.payload() == null ? "" : e.payload()});
         }
         if (key != null)
             for (int i = 0; i < shown.size(); i++)
                 if (shown.get(i).key().equals(key)) { table.setRowSelectionInterval(i, i); break; }
-        note.setText(groups.hidden() > 0
-                ? "The " + ResultGroups.MAX_GROUPS + " groups with the fewest answers are listed; " + groups.hidden() + " more are not."
-                : "The answers of the attack, counted. The groups with the fewest answers come first, because they are the ones that differ.");
+        note.setText(shown.isEmpty() ? "No results yet."
+                : groups.hidden() > 0 ? "The " + ResultGroups.MAX_GROUPS + " groups with the fewest results are listed; " + groups.hidden() + " more are not."
+                : INTRO);
     }
 
     void showSelected() {
         int i = table.getSelectedRow();
-        if (i >= 0 && i < shown.size()) show.accept(shown.get(i).key());
+        if (i >= 0 && i < shown.size()) show.accept(shown.get(i));
     }
 
     void showAll() { showAll.run(); }

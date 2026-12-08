@@ -184,7 +184,10 @@ public class ResultsWindow extends JFrame {
 
         JPanel results = new JPanel(new BorderLayout());
         results.setBackground(opensuite.ui.Theme.BG);
-        results.add(Ui.vbox(captureBar, viewBar), BorderLayout.NORTH);
+        groupBar.setVisible(false);
+        groupBar.setBorder(Ui.pad(0, 20, 5, 19));
+        groupClear.addActionListener(e -> groupsPanel.showAll());
+        results.add(Ui.vbox(captureBar, viewBar, groupBar), BorderLayout.NORTH);
         results.add(outer, BorderLayout.CENTER);
         results.add(south, BorderLayout.SOUTH);
 
@@ -273,12 +276,17 @@ public class ResultsWindow extends JFrame {
     /** The key of the group whose rows are the only ones shown, or null when all are. */
     private String groupOnly;
     private final GroupsPanel groupsPanel = new GroupsPanel(groups, () -> rows,
-            key -> { groupOnly = key; applyViewFilter(); showView("Results"); },
+            g -> { groupOnly = g.key(); groupLabel = g.label(); applyViewFilter(); showView("Results"); },
             () -> { groupOnly = null; applyViewFilter(); });
+    private String groupLabel = "";
+    private final JLabel groupNote = Ui.label("");
+    private final JButton groupClear = Ui.button("Show all results");
+    private final JPanel groupBar = Ui.row(groupNote, groupClear);
 
     GroupsPanel groupsPanel() { return groupsPanel; }
     boolean hasView(String name) { for (int i = 0; i < tabs.getTabCount(); i++) if (tabs.getTitleAt(i).equals(name)) return true; return false; }
     int shownRows() { return table.getRowCount(); }
+    boolean groupNoteShown() { return groupBar.isVisible(); }
 
     void showView(String name) {
         for (int i = 0; i < tabs.getTabCount(); i++) if (tabs.getTitleAt(i).equals(name)) tabs.setSelectedIndex(i);
@@ -593,6 +601,8 @@ public class ResultsWindow extends JFrame {
         javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter = (javax.swing.table.TableRowSorter<javax.swing.table.TableModel>) rs;
         final AttackFilter f = viewFilter;
         final String only = groupOnly;
+        groupBar.setVisible(only != null);
+        groupNote.setText("Showing the results of one group (" + groupLabel + "): ");
         if (f.all() && only == null) { sorter.setRowFilter(null); return; }
         sorter.setRowFilter(new javax.swing.RowFilter<javax.swing.table.TableModel, Integer>() {
             @Override public boolean include(Entry<? extends javax.swing.table.TableModel, ? extends Integer> e) {
