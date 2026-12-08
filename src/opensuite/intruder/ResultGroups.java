@@ -41,6 +41,7 @@ final class ResultGroups {
         private final String title;
         Rule(String title) { this.title = title; }
         String title() { return title; }
+        @Override public String toString() { return title; }
         abstract String key(ResultsWindow.Result r);
         abstract String label(ResultsWindow.Result r);
 

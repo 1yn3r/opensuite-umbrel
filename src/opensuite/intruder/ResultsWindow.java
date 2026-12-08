@@ -192,6 +192,7 @@ public class ResultsWindow extends JFrame {
         // the tabs hold nothing themselves and only choose which view is in front.
         tabs.setFont(Ui.PLAIN);
         addView("Results", results);
+        addView("Groups", groupsPanel);
 
         mainView.setBackground(opensuite.ui.Theme.BG);
         mainView.add(views, BorderLayout.CENTER);
@@ -266,6 +267,21 @@ public class ResultsWindow extends JFrame {
                     if (suite != null) opensuite.ui.SettingsDialog.open(this, suite, "Intruder");
                 }), BorderLayout.CENTER);
         body.revalidate();
+    }
+
+    private final ResultGroups groups = new ResultGroups(ResultGroups.Rule.STATUS_LENGTH);
+    /** The key of the group whose rows are the only ones shown, or null when all are. */
+    private String groupOnly;
+    private final GroupsPanel groupsPanel = new GroupsPanel(groups, () -> rows,
+            key -> { groupOnly = key; applyViewFilter(); showView("Results"); },
+            () -> { groupOnly = null; applyViewFilter(); });
+
+    GroupsPanel groupsPanel() { return groupsPanel; }
+    boolean hasView(String name) { for (int i = 0; i < tabs.getTabCount(); i++) if (tabs.getTitleAt(i).equals(name)) return true; return false; }
+    int shownRows() { return table.getRowCount(); }
+
+    void showView(String name) {
+        for (int i = 0; i < tabs.getTabCount(); i++) if (tabs.getTitleAt(i).equals(name)) tabs.setSelectedIndex(i);
     }
 
     private final CardLayout viewCards = new CardLayout();
@@ -576,14 +592,16 @@ public class ResultsWindow extends JFrame {
         @SuppressWarnings("unchecked")
         javax.swing.table.TableRowSorter<javax.swing.table.TableModel> sorter = (javax.swing.table.TableRowSorter<javax.swing.table.TableModel>) rs;
         final AttackFilter f = viewFilter;
-        if (f.all()) { sorter.setRowFilter(null); return; }
+        final String only = groupOnly;
+        if (f.all() && only == null) { sorter.setRowFilter(null); return; }
         sorter.setRowFilter(new javax.swing.RowFilter<javax.swing.table.TableModel, Integer>() {
             @Override public boolean include(Entry<? extends javax.swing.table.TableModel, ? extends Integer> e) {
                 int row = e.getIdentifier();
                 if (row < 0 || row >= rows.size()) return true;
                 Result r = rows.get(row);
                 Object comment = e.getValue(10);
-                return f.accepts(r, comment == null ? "" : comment.toString(), highlights.containsKey(r.number()));
+                return (only == null || groups.matches(only, r))
+                        && f.accepts(r, comment == null ? "" : comment.toString(), highlights.containsKey(r.number()));
             }
         });
     }
@@ -805,6 +823,8 @@ public class ResultsWindow extends JFrame {
             progress.setValue(progress.getValue() + 1);
             if (!captured(r)) return;
             rows.add(r);
+            groups.add(r);
+            groupsPanel.changed();
             Object[] row = new Object[model.getColumnCount()];
             row[0] = r.number();
             row[1] = r.payload();
