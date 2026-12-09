@@ -80,7 +80,7 @@ public final class SinglePacketH2Test {
         });
 
         Harness.test("the settle is the reference's 100 ms", () -> {
-            Expect.equal(SinglePacketH2.SETTLE_MILLIS, 100, "as Burp waits");
+            Expect.equal(SinglePacketH2.SETTLE_MILLIS, 100, "as the reference waits");
         });
     }
 }

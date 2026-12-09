@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Saving the proxy history whole: every row the table shows is taken, in the
- * table's order, and goes out as the items file Burp reads back.
+ * table's order, and goes out as the items file the reference reads back.
  */
 public final class HistorySaveTest {
 
@@ -61,7 +61,7 @@ public final class HistorySaveTest {
             Expect.isTrue(xml.stripTrailing().endsWith("</items>"), "the document is closed");
         });
 
-        Harness.test("the whole history goes out as Burp's items file", () -> {
+        Harness.test("the whole history goes out as the reference's items file", () -> {
             HistoryModel model = new HistoryModel("proxy");
             for (int i = 0; i < 3; i++) model.add(entry(i));
             JTable table = new JTable(model);

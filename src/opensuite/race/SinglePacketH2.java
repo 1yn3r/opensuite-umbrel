@@ -21,7 +21,7 @@ import java.util.List;
  */
 public final class SinglePacketH2 implements BatchSender {
 
-    /** How long the server has to open every stream before the final frames are released, as Burp waits. */
+    /** How long the server has to open every stream before the final frames are released, as the reference waits. */
     static final int SETTLE_MILLIS = 100;
 
     private volatile Socket socket;
