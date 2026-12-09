@@ -747,17 +747,22 @@ public class ProxyTool implements ToolModule {
             opensuite.ui.RowSelection.watch(table, model::at, this::showSelected);
             new HistoryContextMenu(ctx, table, model).install();
 
-            server.setObserver(new ProxyServer.Observer() {
-                public void exchangeLogged(LogEntry entry) {
-                    SwingUtilities.invokeLater(() -> model.add(entry));
-                }
-                public void statusChanged(String text) {}
-            });
-            // A restored project replaces the history wholesale: reload the
-            // table once from the store rather than leaving it empty.
+            // The table is fed from the message store rather than from the proxy
+            // server's observer. The proxy adds every exchange it logs to the
+            // store, so the store is the superset: anything else recorded into it
+            // — a history restored from a project, an entry a tool recorded by
+            // hand — reaches the table by this one path and was never seen by the
+            // observer at all. The observer set above is left to the proxy.
             ctx.store().addListener(new MessageStore.Listener() {
-                @Override public void entryAdded(LogEntry e) {}
-                @Override public void entryUpdated(LogEntry e) {}
+                @Override public void entryAdded(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.add(e));
+                }
+                @Override public void entryUpdated(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.updated(e));
+                }
+                @Override public void entryRemoved(LogEntry e) {
+                    SwingUtilities.invokeLater(() -> model.remove(e));
+                }
                 @Override public void reloaded(java.util.List<LogEntry> all) {
                     SwingUtilities.invokeLater(() -> model.reload(all));
                 }
