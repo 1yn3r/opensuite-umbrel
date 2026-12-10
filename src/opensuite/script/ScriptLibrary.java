@@ -23,7 +23,7 @@ public final class ScriptLibrary {
     /** {@code bchecks}: the folder also holds {@code *.bcheck} files (the scan checks do). */
     public ScriptLibrary(Path dir, boolean bchecks) {
         this.dir = dir;
-        this.glob = bchecks ? "*.{java," + "bcheck}" : "*.java";
+        this.glob = bchecks ? "*.{java,bcheck}" : "*.java";
     }
 
     /** The script files, by name. A missing folder or a file that went away while it was listed gives fewer, not an error. */

@@ -13,10 +13,14 @@ public final class CheckLanguage {
 
     public static final String EXTENSION = ".bcheck";
 
+    /** Java never opens with one of these, once comments and blank lines are passed. */
+    private static final java.util.regex.Pattern OPENS_LIKE_BCHECK =
+            java.util.regex.Pattern.compile("\\A(?:\\s|#[^\\n]*)*(?:metadata:|define:|given\\s|run\\s+for\\s+each)");
+
     private CheckLanguage() {}
 
     public static boolean isBCheck(String name, String source) {
-        return name.endsWith(EXTENSION) || source.stripLeading().startsWith("metadata:");
+        return name.endsWith(EXTENSION) || OPENS_LIKE_BCHECK.matcher(source).find();
     }
 
     /** The compiled check for a library script of this name. */

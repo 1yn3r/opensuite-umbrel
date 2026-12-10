@@ -72,17 +72,17 @@ public final class BCheckTest {
 
         Harness.test("report issue ends the run unless it says and continue", () -> {
             String two = "given response then\n  report issue%s:\n    name: \"a\"\n    severity: low\n  report issue:\n    name: \"b\"\n    severity: low\n";
-            Expect.equal(run(String.format(two, ""), "").size(), 2 - 1, "ends");
+            Expect.equal(run(String.format(two, ""), "").size(), 1, "ends");
             Expect.equal(run(String.format(two, " and continue"), "").size(), 2, "continues");
         });
 
         Harness.test("errors name the line", () -> {
             Expect.isTrue(errorOf(HEAD + "given response then\n  if {latest.response.body} matchs \"x\" then\n  end if\n").startsWith("line 9:"), "unknown word");
-            Expect.isTrue(errorOf(HEAD + "given response then\n  if {a} matches \"(\" then\n  end if\n").contains("regular expression"), "bad regex");
+            Expect.isTrue(errorOf(HEAD + "given response then\n  if {latest.response.body} matches \"(\" then\n  end if\n").contains("regular expression"), "bad regex");
             Expect.isTrue(errorOf(HEAD + "given response then\n  report issue:\n    severity: huge\n").contains("severity"), "bad severity");
-            Expect.isTrue(errorOf(HEAD + "given response then\n  if {a} is \"x\" then\n").contains("end if"), "unclosed if");
+            Expect.isTrue(errorOf(HEAD + "given response then\n  if {latest.response.body} is \"x\" then\n").contains("end if"), "unclosed if");
             Expect.isTrue(errorOf(HEAD + "given response then\n  report issue:\n    detail: \"open\n").contains("string"), "unterminated string");
-            Expect.isTrue(errorOf(HEAD + "given response then\n  if nope({a}) is \"x\" then\n  end if\n").contains("nope"), "unknown function");
+            Expect.isTrue(errorOf(HEAD + "given response then\n  if nope({latest.response.body}) is \"x\" then\n  end if\n").contains("nope"), "unknown function");
         });
 
         Harness.test("what the passive runner cannot do yet is said, not skipped", () -> {
@@ -103,10 +103,51 @@ public final class BCheckTest {
             Expect.equal(BCheckRun.run(p.check(), new HttpRequestResponse(rq, bare)).size(), 0, "bare");
         });
 
+        Harness.test("what would be skipped silently is an error: run for each, an unknown or circular variable, a missing then", () -> {
+            Expect.isTrue(errorOf(HEAD + "run for each:\n  item = \"a\", \"b\"\ngiven response then\n").contains("run for each"), "run for each");
+            Expect.isTrue(errorOf(HEAD + "given response then\n  if {latest.response.bodyy} is \"x\" then\n  end if\n").contains("unknown variable"), "typo");
+            Expect.isTrue(errorOf(HEAD + "define:\n  a = {a}\n\ngiven response then\n").contains("unknown variable"), "circular define");
+            Expect.isTrue(errorOf(HEAD + "given response\n  if {latest.response.body} is \"x\" then\n  end if\n").contains("then"), "missing then");
+            Expect.isTrue(errorOf(HEAD + "given response then\n  report issue:\n    detail: \"{nope}\"\n").contains("unknown variable"), "in a string");
+        });
+
+        Harness.test("nested if, CRLF, comments, a quantifier in a regex and escapes", () -> {
+            String hit = "      report issue:\n        severity: low\n";
+            String text = "given response then\r\n  # look at the body\r\n  if {latest.response.body} matches \"a{2,3}\" then\r\n"
+                    + "    if {latest.request.method} is \"GET\" then\r\n" + hit.replace("\n", "\r\n") + "    end if\r\n  end if\r\n";
+            Expect.equal(run(text, "xaax").size(), 1, "nested, CRLF, {2,3} kept as a quantifier");
+            Expect.equal(run(text, "xax").size(), 0, "one a is not enough");
+            Expect.equal(run("given response then\n  if {latest.response.body} matches \"\\\\d+\\\\.\" then\n" + hit + "  end if\n", "v 12.").size(), 1, "\\d kept");
+            Expect.equal(run("given response then\n  if {latest.response.body} is \"a\\\\nb\" then\n" + hit + "  end if\n", "a\\nb").size(), 1, "a doubled backslash is one");
+        });
+
+        Harness.test("a nested if on the line after else is not an else if", () -> {
+            BCheck.Parsed p = BCheck.parse(HEAD + "given response then\n  if {latest.response.body} is \"x\" then\n  else\n    if {latest.response.body} is \"y\" then\n    end if\n  end if\n");
+            Expect.equal(p.errors(), List.of(), "parses");
+        });
+
+        Harness.test("a long string and a regex that never finishes do not bring the check down", () -> {
+            Expect.equal(BCheck.parse(HEAD + "given response then\n  if {latest.response.body} is \"" + "x".repeat(20_000) + "\" then\n  end if\n").errors(), List.of(), "a long string");
+            Thread.currentThread().interrupt();   // as the script runner does when a check's time is up
+            try {
+                run("given response then\n  if {latest.response.body} matches \"a+\" then\n    report issue:\n      severity: low\n  end if\n", "aaa");
+                Expect.isTrue(false, "should have been stopped");
+            } catch (java.util.concurrent.CancellationException expected) {
+                // the match noticed the interrupt
+            } finally { Thread.interrupted(); }
+        });
+
+        Harness.test("a file is a BCheck by its name, or by how it opens, never by being Java", () -> {
+            Expect.isTrue(opensuite.script.CheckLanguage.isBCheck("x.bcheck", "anything"), "by name");
+            Expect.isTrue(opensuite.script.CheckLanguage.isBCheck("", "# comment\n\ngiven response then\n"), "opens with a comment, then given");
+            Expect.isTrue(opensuite.script.CheckLanguage.isBCheck("", "metadata:\n  name: x\n"), "metadata");
+            Expect.isFalse(opensuite.script.CheckLanguage.isBCheck("x", "// given\nreturn List.of();"), "java");
+        });
+
         Harness.test("a file too large or nested too deep is refused, not run", () -> {
             Expect.isTrue(errorOf("x".repeat(70_000)).contains("too large"), "size");
             StringBuilder b = new StringBuilder(HEAD + "given response then\n");
-            for (int i = 0; i < 40; i++) b.append("if {a} is \"x\" then\n");
+            for (int i = 0; i < 40; i++) b.append("if {latest.response.body} is \"x\" then\n");
             Expect.isTrue(errorOf(b.toString()).contains("nested"), "depth");
         });
     }

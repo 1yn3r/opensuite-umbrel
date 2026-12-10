@@ -89,10 +89,11 @@ public final class BCheckRun {
         };
     }
 
+    private static String cap(String text) { return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text; }
+
     private static boolean matches(String text, String regex) {
         try {
-            CharSequence in = text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
-            return Pattern.compile(regex).matcher(new Utilities.Interruptible(in)).find();
+            return Pattern.compile(regex).matcher(new Utilities.Interruptible(cap(text))).find();
         } catch (PatternSyntaxException e) { return false; }
     }
 
@@ -127,7 +128,7 @@ public final class BCheckRun {
                 catch (IllegalArgumentException ex) { yield ""; }
             }
             case "regex_replace" -> {
-                try { yield a.size() < 3 ? first : Pattern.compile(a.get(1)).matcher(first).replaceAll(a.get(2)); }
+                try { yield a.size() < 3 ? first : Pattern.compile(a.get(1)).matcher(new Utilities.Interruptible(cap(first))).replaceAll(a.get(2)); }
                 catch (RuntimeException ex) { yield first; }
             }
             default -> "";

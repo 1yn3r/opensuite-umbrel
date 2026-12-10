@@ -23,8 +23,11 @@ final class BCheckParser {
     private static final Set<String> SEVERITY = Set.of("info", "low", "medium", "high");
     private static final Set<String> CONFIDENCE = Set.of("certain", "firm", "tentative");
     private static final Pattern TOKEN = Pattern.compile(
-            "\\s*(?:(#[^\\n]*)|\"((?:[^\"\\\\\\n]|\\\\.)*)\"|(\")|\\{([^{}\\s]*)\\}|([A-Za-z0-9_.\\-]+)|([:,()=+]))");
+            "\\s*(?:(#[^\\n]*)|\"([^\"\\\\\\n]*+(?:\\\\.[^\"\\\\\\n]*+)*+)\"|(\")|\\{([^{}\\s]*)\\}|([A-Za-z0-9_.\\-]+)|([:,()=+]))");
     private static final Pattern INTERPOLATED = Pattern.compile("\\{[A-Za-z_][A-Za-z0-9_.]*\\}");
+
+    private static final Set<String> VARIABLES = Set.of("request.url", "request.url.host", "request.url.path", "request.url.query",
+            "request.method", "request.headers", "request.body", "response.body", "response.headers", "response.status_code");
 
     private enum Kind { STR, VAR, WORD, PUNCT }
     private record Tok(Kind kind, String text, int line) {}
@@ -35,6 +38,7 @@ final class BCheckParser {
     }
 
     private final List<Tok> toks = new ArrayList<>();
+    private final Set<String> names = new java.util.HashSet<>();   // the define: values seen so far
     private int pos, depth;
 
     static BCheck.Parsed parse(String text) {
@@ -62,7 +66,7 @@ final class BCheckParser {
             if (t.kind == Kind.WORD && NEEDS_ACTIVE.contains(t.text))
                 throw new Bad(t.line, "needs the active runner (not built yet): `" + t.text + (t.text.equals("send") ? " request" : "") + "`");
         }
-        if (peekWord("run")) while (pos < toks.size() && !peekWord("define") && !peekWord("given")) pos++;
+        if (peekWord("run")) throw new Bad(line(), "needs the active runner (not built yet): `run for each`");
         Map<String, Expr> defines = new LinkedHashMap<>();
         if (peekWord("define")) {
             pos++;
@@ -71,14 +75,17 @@ final class BCheckParser {
                 String name = toks.get(pos++).text;
                 expectPunct("=");
                 defines.put(name, expr());
+                names.add(name);
             }
         }
         if (!peekWord("given")) throw new Bad(line(), "expected `given response then`");
         pos++;
         StringBuilder scope = new StringBuilder();
-        while (pos < toks.size() && !peekWord("then")) scope.append(scope.isEmpty() ? "" : " ").append(toks.get(pos++).text);
+        int at = line();
+        while (pos < toks.size() && !peekWord("then") && !peekWord("if") && !peekWord("report")) scope.append(scope.isEmpty() ? "" : " ").append(toks.get(pos++).text);
+        if (!peekWord("then")) throw new Bad(at, "expected `then` after `given " + scope + "`");
         if (!scope.toString().equals("response"))
-            throw new Bad(toks.get(pos - 1).line, "needs the active runner (not built yet): `given " + scope + "`");
+            throw new Bad(at, "needs the active runner (not built yet): `given " + scope + "`");
         pos++;
         List<Stmt> body = statements();
         if (pos < toks.size()) throw new Bad(line(), "unexpected `" + toks.get(pos).text + "`");
@@ -100,10 +107,13 @@ final class BCheckParser {
 
     private void tokenize(String[] lines, int from) {
         for (int i = from; i < lines.length; i++) {
-            var m = TOKEN.matcher(lines[i]);
+            String line = lines[i];
+            var m = TOKEN.matcher(line);
             int at = 0;
-            while (at < lines[i].length() && !lines[i].substring(at).isBlank()) {
-                if (!m.find(at) || m.start() != at) throw new Bad(i + 1, "unexpected `" + lines[i].substring(at).strip().charAt(0) + "`");
+            while (true) {
+                while (at < line.length() && Character.isWhitespace(line.charAt(at))) at++;
+                if (at >= line.length()) break;
+                if (!m.region(at, line.length()).lookingAt()) throw new Bad(i + 1, "unexpected `" + line.charAt(at) + "`");
                 at = m.end();
                 if (m.group(1) != null) continue;
                 if (m.group(3) != null) throw new Bad(i + 1, "the string is not closed");
@@ -116,7 +126,20 @@ final class BCheckParser {
     }
 
     private static String unescape(String s) {
-        return s.replace("\\\"", "\"").replace("\\n", "\n").replace("\\t", "\t").replace("\\r", "\r").replace("\\\\", "\\");
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c != '\\' || i + 1 == s.length()) { out.append(c); continue; }
+            char n = s.charAt(++i);
+            switch (n) {
+                case 'n' -> out.append('\n');
+                case 't' -> out.append('\t');
+                case 'r' -> out.append('\r');
+                case '"', '\\' -> out.append(n);
+                default -> out.append('\\').append(n);   // \d and the like stay as written, for a regular expression
+            }
+        }
+        return out.toString();
     }
 
     // ---- statements
@@ -143,8 +166,8 @@ final class BCheckParser {
             word("then");
             bodies.add(statements());
             if (!peekWord("else")) break;
-            pos++;
-            if (peekWord("if")) { pos++; continue; }
+            int elseLine = toks.get(pos++).line;
+            if (peekWord("if") && toks.get(pos).line == elseLine) { pos++; continue; }
             if (peekWord("then")) pos++;
             otherwise = statements();
             break;
@@ -239,8 +262,13 @@ final class BCheckParser {
         if (pos >= toks.size()) throw new Bad(toks.isEmpty() ? 1 : toks.get(toks.size() - 1).line, "a value is missing");
         Tok t = toks.get(pos++);
         switch (t.kind) {
-            case STR: return new Str(t.text);
-            case VAR: return new Var(t.text);
+            case STR:
+                var holes = INTERPOLATED.matcher(t.text);
+                while (holes.find()) variable(holes.group().substring(1, holes.group().length() - 1), t.line);
+                return new Str(t.text);
+            case VAR:
+                variable(t.text, t.line);
+                return new Var(t.text);
             case WORD:
                 if (peekPunct("(")) {
                     if (!FUNCTIONS.contains(t.text)) throw new Bad(t.line, "unknown function `" + t.text + "`");
@@ -256,6 +284,12 @@ final class BCheckParser {
                 return new Str(t.text);   // a bare word, such as the severity
             default: throw new Bad(t.line, "a value is expected, found `" + t.text + "`");
         }
+    }
+
+    /** A variable is a define: value seen before this point, or one of the request and response parts. */
+    private void variable(String path, int line) {
+        if (!names.contains(path) && !VARIABLES.contains(path.replaceFirst("^(latest|base)\\.", "")))
+            throw new Bad(line, "unknown variable `{" + path + "}`");
     }
 
     // ---- token helpers

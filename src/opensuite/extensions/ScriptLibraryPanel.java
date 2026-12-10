@@ -411,7 +411,9 @@ public final class ScriptLibraryPanel extends JPanel {
         String name = nameField.getText().strip();
         if (name.isEmpty()) { JOptionPane.showMessageDialog(this, "Enter a name for the script.", "Save", JOptionPane.WARNING_MESSAGE); return; }
         ScriptKind f = ScriptKind.of(String.valueOf(functionBox.getSelectedItem()));
-        Path file = root().resolve(f.dir()).resolve(fileFor(name));
+        if (f == ScriptKind.SCAN_CHECK && editing != null && editing.name().endsWith(CheckLanguage.EXTENSION) && !name.endsWith(CheckLanguage.EXTENSION))
+            name += CheckLanguage.EXTENSION;   // a BCheck renamed stays a BCheck
+        Path file = root().resolve(f.dir()).resolve(fileFor(f, name));
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, editor.getText());
@@ -461,7 +463,7 @@ public final class ScriptLibraryPanel extends JPanel {
         JFileChooser fc = new opensuite.ui.FileChooser();
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path src = fc.getSelectedFile().toPath();
-        boolean bcheck = src.getFileName().toString().endsWith(CheckLanguage.EXTENSION);
+        boolean bcheck = (only == null || only == ScriptKind.SCAN_CHECK) && src.getFileName().toString().endsWith(CheckLanguage.EXTENSION);
         ScriptKind f = bcheck ? ScriptKind.SCAN_CHECK : only == null ? ScriptKind.FILTER : only;
         if (only == null && !bcheck) {
             String pick = (String) JOptionPane.showInputDialog(this, "Function of the imported script:", "Import",
@@ -490,7 +492,9 @@ public final class ScriptLibraryPanel extends JPanel {
     }
 
     /** The file a script of this name is kept in: a BCheck keeps its own extension. */
-    private static String fileFor(String name) { return name.endsWith(CheckLanguage.EXTENSION) ? safe(name) : safe(name) + ".java"; }
+    private static String fileFor(ScriptKind kind, String name) {
+        return kind == ScriptKind.SCAN_CHECK && name.endsWith(CheckLanguage.EXTENSION) ? safe(name) : safe(name) + ".java";
+    }
 
     private static String safe(String name) { return name.replaceAll("[^A-Za-z0-9 _.-]", "_"); }
 
