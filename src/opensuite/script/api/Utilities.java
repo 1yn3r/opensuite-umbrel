@@ -42,7 +42,7 @@ public final class Utilities {
         return m.find() ? m.group() : null;
     }
 
-    private record Interruptible(CharSequence text) implements CharSequence {
+    public record Interruptible(CharSequence text) implements CharSequence {
         @Override public int length() { return text.length(); }
         @Override public char charAt(int i) {
             if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException("interrupted");

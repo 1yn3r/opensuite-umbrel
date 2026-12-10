@@ -212,6 +212,7 @@ public final class RunTests {
         new opensuite.script.EnabledScriptsTest().run();
         new opensuite.script.ScriptLibraryTest().run();
         new opensuite.script.ScanChecksTest().run();
+        new opensuite.script.bcheck.BCheckTest().run();
         new opensuite.script.RequestDiffTest().run();
         new opensuite.script.SamplesTest().run();
         new opensuite.ui.CustomActionRunTest().run();
