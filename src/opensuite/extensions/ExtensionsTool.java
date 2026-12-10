@@ -33,7 +33,9 @@ public class ExtensionsTool implements ToolModule {
     /** What Check compiles a script as, for each kind that can be checked. */
     private static java.util.function.BiFunction<opensuite.script.ScriptKind, String, java.util.List<String>> checker(SuiteContext ctx) {
         if (ctx == null) return null;
-        return (kind, source) -> kind.runnable() ? ctx.scripts().compiler().compile(kind, source).errors() : null;
+        return (kind, source) -> kind == opensuite.script.ScriptKind.SCAN_CHECK && opensuite.script.CheckLanguage.isBCheck("", source)
+                ? opensuite.script.CheckLanguage.compile(ctx.scripts().compiler(), "", source).errors()
+                : kind.runnable() ? ctx.scripts().compiler().compile(kind, source).errors() : null;
     }
 
     @Override public Tab[] tabs() {
@@ -55,7 +57,7 @@ public class ExtensionsTool implements ToolModule {
                 opensuite.script.ScriptKind.SCAN_CHECK,
                 "Custom scan checks",
                 "Extend the scanner with your own checks. A custom scan check is a script that inspects a request "
-              + "and its response and reports issues. Enabled checks read each response a scan crawls, and proxied responses while live audit is on, in scope. They never send requests.",
+              + "and its response and reports issues, written in Java or as a BCheck file. Enabled checks read each response a scan crawls, and proxied responses while live audit is on, in scope. They never send requests.",
                 "Extend the scanner with custom scan checks",
                 "Write a check once and the scanner applies it to each response it sees. To get started, add the sample, create a new check or import one.",
                 checker(ctx), ctx == null ? null : new ScanCheckControls(ctx.scanChecks()));

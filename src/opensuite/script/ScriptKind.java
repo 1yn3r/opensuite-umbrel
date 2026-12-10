@@ -49,6 +49,9 @@ public enum ScriptKind {
     /** The folder of this kind under {@code root}. */
     public Path dir(Path root) { return root.resolve(dir()); }
 
+    /** The library folder of this kind under {@code root}; a scan check's also holds BCheck files. */
+    public ScriptLibrary library(Path root) { return new ScriptLibrary(dir(root), this == SCAN_CHECK); }
+
     /** The script library: one folder for each kind, in the user's home. */
     public static Path root() { return Path.of(System.getProperty("user.home", "."), ".opensuite", "scripts"); }
 }

@@ -232,7 +232,7 @@ public final class ScanChecks {
         String source = library.scripts().get(name);
         State state = state(name);
         if (source == null) { state.lastError = "the script was not found"; return new Run(0, 0, 1, false); }
-        Active check = new Active(name, source, compiler.compileCheck(source));
+        Active check = new Active(name, source, CheckLanguage.compile(compiler, name, source));
         if (!check.compiled().ok()) {
             // Said once: it would only fail on every message.
             state.lastError = String.join("; ", check.compiled().errors());
@@ -324,7 +324,7 @@ public final class ScanChecks {
             State st = state(s.getKey());
             // Ticked again after it switched itself off. Under the lock the switch-off takes: it unticks before it marks.
             synchronized (st) { if (st.switchedOff && enabled.isEnabled(s.getKey(), s.getValue())) st.reenable(); }
-            next.add(new Active(s.getKey(), s.getValue(), compiler.compileCheck(s.getValue())));
+            next.add(new Active(s.getKey(), s.getValue(), CheckLanguage.compile(compiler, s.getKey(), s.getValue())));
         }
         snapshot = List.copyOf(next);
         builtFor = c;

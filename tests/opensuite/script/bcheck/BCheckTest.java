@@ -92,6 +92,17 @@ public final class BCheckTest {
             Expect.isTrue(s.contains("active runner") && s.contains("send request") && s.startsWith("line 9:"), s);
         });
 
+        Harness.test("the sample parses and reports a versioned Server header, not a bare one", () -> {
+            BCheck.Parsed p = BCheck.parse(opensuite.script.Samples.BCHECK);
+            Expect.equal(p.errors(), List.of(), "parses");
+            HttpService svc = new HttpService("example.test", 80, false);
+            HttpRequest rq = HttpRequest.of(svc, new HttpMessage(Bytes.bytes("GET / HTTP/1.1\r\nHost: example.test\r\n\r\n")));
+            HttpResponse hit = HttpResponse.of(new HttpMessage(Bytes.bytes("HTTP/1.1 200 OK\r\nServer: nginx/1.2\r\n\r\n")));
+            HttpResponse bare = HttpResponse.of(new HttpMessage(Bytes.bytes("HTTP/1.1 200 OK\r\nServer: nginx\r\n\r\n")));
+            Expect.equal(BCheckRun.run(p.check(), new HttpRequestResponse(rq, hit)).size(), 1, "versioned");
+            Expect.equal(BCheckRun.run(p.check(), new HttpRequestResponse(rq, bare)).size(), 0, "bare");
+        });
+
         Harness.test("a file too large or nested too deep is refused, not run", () -> {
             Expect.isTrue(errorOf("x".repeat(70_000)).contains("too large"), "size");
             StringBuilder b = new StringBuilder(HEAD + "given response then\n");

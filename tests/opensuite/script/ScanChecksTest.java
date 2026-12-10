@@ -66,7 +66,7 @@ public final class ScanChecksTest {
                     ? new ScanChecks.Findings(ctx::addIssue, ctx::countIssuesWhere, ctx::removeIssuesWhere)
                     : new ScanChecks.Findings(found::add, p -> { synchronized (found) { return (int) found.stream().filter(p).count(); } },
                             p -> { synchronized (found) { int n = 0; for (Issue i : new ArrayList<>(found)) if (p.test(i)) { found.remove(i); n++; } return n; } });
-            checks = new ScanChecks(COMPILER, new ScriptLibrary(dir), enabled, findings, alerts::add,
+            checks = new ScanChecks(COMPILER, new ScriptLibrary(dir, true), enabled, findings, alerts::add,
                     (svc, path) -> svc.host().equals("example.test"), store, timeout, 100, watch);
         }
 
@@ -107,6 +107,22 @@ public final class ScanChecksTest {
 
     public void run() {
         Harness.suite("scan checks");
+
+        Harness.test("a BCheck file in the library runs like a Java check, and one that does not parse is said, then switched off", () -> {
+            String good = "metadata:\n  name: \"Hello\"\ngiven response then\n  if {latest.response.body} matches \"hel+o\" then\n    report issue:\n      severity: low\n  end if\n";
+            try (Rig r = new Rig()) {
+                try {
+                    Files.writeString(r.dir.resolve("hello.bcheck"), good);
+                    Files.writeString(r.dir.resolve("broken.bcheck"), "given response then\n  if oops then\n");
+                } catch (IOException e) { throw new AssertionError(e); }
+                r.enabled.enable("hello.bcheck", good);
+                r.enabled.enable("broken.bcheck", "given response then\n  if oops then\n");
+                for (int i = 0; i < 6; i++) r.checks.submit(entry("crawl", "/p" + i), "Scan 1");
+                Expect.isTrue(await(() -> r.count("Hello") == 6, 5000), "the BCheck reported on each message: " + r.count("Hello"));
+                Expect.isTrue(await(() -> r.checks.status("broken.bcheck").switchedOff(), 5000), "the broken one is switched off");
+                Expect.isTrue(r.checks.status("broken.bcheck").offReason().contains("line"), r.checks.status("broken.bcheck").offReason());
+            }
+        });
 
         Harness.test("a finding is on the message it was raised on, with everything the check gave", () -> {
             try (Rig r = new Rig()) {

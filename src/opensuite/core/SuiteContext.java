@@ -82,7 +82,7 @@ public class SuiteContext {
     private final opensuite.script.ScriptEngine scripts = new opensuite.script.ScriptEngine();
     // The custom scan checks: scripts of the library that run on scan, live and history messages.
     private final opensuite.script.ScanChecks scanChecks = new opensuite.script.ScanChecks(
-            scripts.compiler(), new opensuite.script.ScriptLibrary(opensuite.script.ScriptKind.SCAN_CHECK.dir(opensuite.script.ScriptKind.root())),
+            scripts.compiler(), opensuite.script.ScriptKind.SCAN_CHECK.library(opensuite.script.ScriptKind.root()),
             new opensuite.script.EnabledScripts(settings, opensuite.script.ScriptKind.SCAN_CHECK),
             new opensuite.script.ScanChecks.Findings(this::addIssue, this::countIssuesWhere, this::removeIssuesWhere),
             m -> alert("scanner", m), (svc, path) -> scope.isEmpty() || scope.isInScope(svc, path), store, 2000, 1000, 1000);

@@ -1,5 +1,6 @@
 package opensuite.extensions;
 
+import opensuite.script.CheckLanguage;
 import opensuite.script.EnabledScripts;
 import opensuite.script.Samples;
 import opensuite.script.ScanChecks;
@@ -231,6 +232,8 @@ final class ScanCheckControls implements LibraryExtras {
                 Path f = dir.resolve(e.getKey() + ".java");
                 if (!Files.exists(f)) Files.writeString(f, e.getValue());
             }
+            Path bcheck = dir.resolve("Server version in a header" + CheckLanguage.EXTENSION);
+            if (!Files.exists(bcheck)) Files.writeString(bcheck, Samples.BCHECK);
         } catch (IOException e) {
             JOptionPane.showMessageDialog(host.component(), "Could not write the sample: " + e.getMessage(), "Add sample", JOptionPane.ERROR_MESSAGE);
         }

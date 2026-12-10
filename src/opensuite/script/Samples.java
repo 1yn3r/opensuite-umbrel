@@ -44,6 +44,25 @@ public final class Samples {
     private static final String CHECK_SIGNATURE = "// List<Issue> check(HttpRequestResponse base, Utilities utilities)\n";
 
     /** The sample scan checks, by name. */
+    /** A BCheck, as a Burp user would write one: a header that gives the server version away. */
+    public static final String BCHECK = """
+            metadata:
+                language: v2-beta
+                name: "Server version in a header"
+                description: "Reports a Server header that names a version."
+                author: "Open Suite"
+                tags: "passive", "disclosure"
+
+            given response then
+                if {latest.response.headers} matches "(?im)^server:.*\\d+\\.\\d+" then
+                    report issue:
+                        severity: info
+                        confidence: certain
+                        detail: "The Server header gives the version of the software: {latest.response.headers}"
+                        remediation: "Do not send the version in the Server header."
+                end if
+            """;
+
     public static final Map<String, String> SCAN_CHECKS = Map.of("Leaked AWS access key", CHECK_SIGNATURE
             + "// Reports a response that holds what looks like an AWS access key id.\n"
             + "if (!base.hasResponse()) return List.of();\n"

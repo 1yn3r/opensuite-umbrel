@@ -1,5 +1,6 @@
 package opensuite.extensions;
 
+import opensuite.script.CheckLanguage;
 import opensuite.script.ScriptKind;
 import opensuite.script.ScriptLibrary;
 import opensuite.ui.Glyphs;
@@ -77,7 +78,7 @@ public final class ScriptLibraryPanel extends JPanel {
         this.only = only;
         this.checker = checker;
         this.extras = kindExtras == null ? LibraryExtras.NONE : kindExtras;
-        this.files = only == null ? null : new ScriptLibrary(only.dir(root()));
+        this.files = only == null ? null : only.library(root());
         final boolean ticks = this.extras.ticks();
         this.model = new DefaultTableModel(ticks ? new Object[]{"Enabled", "Name", "Date last modified"}
                 : new Object[]{"Name", "Function", "Location", "Date last modified"}, 0) {
@@ -410,7 +411,7 @@ public final class ScriptLibraryPanel extends JPanel {
         String name = nameField.getText().strip();
         if (name.isEmpty()) { JOptionPane.showMessageDialog(this, "Enter a name for the script.", "Save", JOptionPane.WARNING_MESSAGE); return; }
         ScriptKind f = ScriptKind.of(String.valueOf(functionBox.getSelectedItem()));
-        Path file = root().resolve(f.dir()).resolve(safe(name) + ".java");
+        Path file = root().resolve(f.dir()).resolve(fileFor(name));
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, editor.getText());
@@ -428,7 +429,9 @@ public final class ScriptLibraryPanel extends JPanel {
     private void duplicateSelected() {
         Script s = selected();
         if (s == null) return;
-        Path copy = s.file().resolveSibling(safe(s.name()) + " copy.java");
+        String ext = s.name().endsWith(CheckLanguage.EXTENSION) ? CheckLanguage.EXTENSION : ".java";
+        String stem = s.name().endsWith(ext) ? s.name().substring(0, s.name().length() - ext.length()) : s.name();
+        Path copy = s.file().resolveSibling(safe(stem) + " copy" + ext);
         try { Files.copy(s.file(), copy); texts.remove(copy); } catch (IOException e) { return; }
         reload("");
         selectByFile(copy);
@@ -458,8 +461,9 @@ public final class ScriptLibraryPanel extends JPanel {
         JFileChooser fc = new opensuite.ui.FileChooser();
         if (fc.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
         Path src = fc.getSelectedFile().toPath();
-        ScriptKind f = only == null ? ScriptKind.FILTER : only;
-        if (only == null) {
+        boolean bcheck = src.getFileName().toString().endsWith(CheckLanguage.EXTENSION);
+        ScriptKind f = bcheck ? ScriptKind.SCAN_CHECK : only == null ? ScriptKind.FILTER : only;
+        if (only == null && !bcheck) {
             String pick = (String) JOptionPane.showInputDialog(this, "Function of the imported script:", "Import",
                     JOptionPane.QUESTION_MESSAGE, null, functionBox.getModel().getSize() > 0
                             ? java.util.stream.IntStream.range(0, functionBox.getItemCount()).mapToObj(functionBox::getItemAt).toArray(String[]::new)
@@ -468,7 +472,7 @@ public final class ScriptLibraryPanel extends JPanel {
             f = ScriptKind.of(pick);
         }
         String base = src.getFileName().toString().replaceAll("\\.[^.]+$", "");
-        Path dst = root().resolve(f.dir()).resolve(safe(base) + ".java");
+        Path dst = root().resolve(f.dir()).resolve(safe(base) + (bcheck ? CheckLanguage.EXTENSION : ".java"));
         try {
             Files.createDirectories(dst.getParent());
             Files.copy(src, dst, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
@@ -485,6 +489,9 @@ public final class ScriptLibraryPanel extends JPanel {
         for (int i = 0; i < scripts.size(); i++) if (scripts.get(i).file().equals(f)) { table.setRowSelectionInterval(i, i); return; }
     }
 
+    /** The file a script of this name is kept in: a BCheck keeps its own extension. */
+    private static String fileFor(String name) { return name.endsWith(CheckLanguage.EXTENSION) ? safe(name) : safe(name) + ".java"; }
+
     private static String safe(String name) { return name.replaceAll("[^A-Za-z0-9 _.-]", "_"); }
 
     private static String read(Path p) {
@@ -498,7 +505,7 @@ public final class ScriptLibraryPanel extends JPanel {
         model.setRowCount(0);
         for (ScriptKind kind : ScriptKind.values()) {
             if (only != null && kind != only) continue;
-            for (ScriptLibrary.Entry e : (files != null ? files : new ScriptLibrary(kind.dir(root()))).entries()) {
+            for (ScriptLibrary.Entry e : (files != null ? files : kind.library(root())).entries()) {
                 if (!q.isEmpty() && !e.name().toLowerCase().contains(q)) continue;
                 scripts.add(new Script(e.name(), kind, e.file(), e.modified()));
             }
