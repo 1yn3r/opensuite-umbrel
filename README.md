@@ -316,6 +316,14 @@ versions are pinned in `tools/versions`. The portable JDK (Eclipse Temurin, buil
 on an old glibc) is what lets the AppImage run across distributions rather than
 only on the build host. See `DEPENDENCIES.md`.
 
+## Umbrel Community App Store
+
+Community packaging is available for a browser-accessible desktop on Umbrel.
+See [the deployment guide](docs/umbrel.md) for Docker builds, persistent data,
+publishing a public image and adding your community store. This is an unofficial
+desktop-over-noVNC package, not a native web interface. The local image reference
+must be replaced with your published image before installing from a store.
+
 ## FAQ
 
 **Is Open Suite an alternative to Burp Suite?**

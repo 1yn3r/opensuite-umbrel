@@ -1,0 +1,38 @@
+manifestVersion: 1
+id: opensuite-desktop
+name: Open Suite
+tagline: A browser-accessible web security testing workspace
+icon: https://raw.githubusercontent.com/open-web-security/open-suite/main/icon/opensuite.svg
+category: Development
+version: "1.0.0"
+port: 6088
+description: >-
+  Open Suite is an open-source Java desktop application for web security testing.
+  This community package makes its existing desktop available in your browser
+  using noVNC. It is not a native web interface or an official upstream Umbrel release.
+
+
+  Only test applications you own or have explicit permission to assess.
+  All connected users share one desktop and the same project data. Access is
+  protected by Umbrel authentication; do not expose this service to the Internet.
+  The interception proxy, raw VNC and engine API are not published.
+
+
+  Settings, certificates and browser profiles persist in /data. Save project
+  files under /data/projects. Back up this directory before updating.
+developer: Open Web Security
+website: https://github.com/open-web-security/open-suite
+submitter: Open Suite Community
+submission: https://github.com/open-web-security/open-suite
+repo: https://github.com/open-web-security/open-suite
+support: https://github.com/open-web-security/open-suite/issues
+gallery:
+  - https://raw.githubusercontent.com/open-web-security/open-suite/main/docs/images/dashboard.png
+  - https://raw.githubusercontent.com/open-web-security/open-suite/main/docs/images/target.png
+releaseNotes: >-
+  Initial community packaging: browser desktop, persistent user data, non-root
+  container and Umbrel app proxy integration. Packaging version, not upstream version.
+dependencies: []
+path: "/vnc.html?autoconnect=true&resize=scale"
+defaultUsername: ""
+defaultPassword: ""

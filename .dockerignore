@@ -1,0 +1,13 @@
+**/.git
+.github
+build
+build-tests
+dist
+jdk
+engine
+browser
+.opensuite
+**/*.osuite
+**/*.otrap
+**/*.log
+**/__pycache__

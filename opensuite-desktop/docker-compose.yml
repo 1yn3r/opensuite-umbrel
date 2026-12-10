@@ -1,0 +1,17 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: opensuite-desktop_server_1
+      APP_PORT: 6080
+
+  server:
+    # Local build name. Generate a publishable store with tools/prepare-umbrel-store.py.
+    image: opensuite-umbrel:1.0.0
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 30s
+    shm_size: "512mb"
+    volumes:
+      - ${APP_DATA_DIR}/data:/data
