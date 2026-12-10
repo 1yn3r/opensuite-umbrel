@@ -16,6 +16,8 @@ public final class RunTests {
 
         new opensuite.core.ParameterParsingTest().run();
         new opensuite.core.SettingsTest().run();
+        new opensuite.core.UpdaterTest().run();
+        new opensuite.core.UpdateServiceTest().run();
         new opensuite.core.HttpModeTest().run();
         new opensuite.core.Http2RefusedHeaderTest().run();
         new opensuite.core.Http2StalledBodyTest().run();
@@ -204,6 +206,7 @@ public final class RunTests {
         new opensuite.script.SamplesTest().run();
         new opensuite.ui.CustomActionRunTest().run();
         new opensuite.ui.CustomColumnTest().run();
+        new opensuite.ui.CustomColumnStateTest().run();
         new opensuite.ui.WindowSnapTest().run();
         new opensuite.extensions.ScriptLibraryCheckTest().run();
         new opensuite.extensions.ScriptRuntimeTest().run();

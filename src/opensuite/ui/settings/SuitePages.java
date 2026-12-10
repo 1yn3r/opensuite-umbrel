@@ -82,19 +82,18 @@ public final class SuitePages {
     public static SettingsPage updates(SuiteContext ctx) {
         Settings s = ctx.settings();
         SettingsPage p = new SettingsPage();
-        JButton check = Ui.primaryButton("Check for updates", "open the project's releases page");
-        check.addActionListener(e -> {
-            // Stable looks at the latest full release; early adopters see every release, pre-releases too.
-            String page = "Stable".equals(s.get("updates.channel", "Stable")) ? "/releases/latest" : "/releases";
-            opensuite.ui.AboutDialog.open(opensuite.ui.Unbuilt.PROJECT_URL + page);
-        });
+        JButton check = Ui.primaryButton("Check for updates", "check the release channel for a newer build");
+        check.addActionListener(e -> opensuite.ui.UpdateDialog.show(null, s.get("updates.channel", "Stable")));
         JComboBox<String> channel = SettingsPage.combo(s, "updates.channel", new String[]{"Stable", "Early Adopter"}, "Stable");
         Ui.sized(channel, 106);
         JLabel channelLabel = opensuite.ui.Sections.caption("Channel:");
         channelLabel.setPreferredSize(new Dimension(61, 18));
-        // There is no installer build that updates itself, so as in the reference outside one, the box is off.
+        // The updater can find and verify an update, but only a packaged build
+        // with an installer can apply it across a restart. Release files here
+        // are portable, so the box stays off and says why.
         JCheckBox auto = Ui.check("Enable auto-updates (requires restart)", false);
         auto.setEnabled(false);
+        auto.setToolTipText("Release files are portable and have no installer to apply an update on restart. Use Check for updates to download and verify one instead.");
         p.block("Updates [installer version only]", SettingsPage.Kind.USER,
                 "The update channel Open Suite takes its updates from.",
                 () -> SettingsPage.clearPrefix(s, "updates."),

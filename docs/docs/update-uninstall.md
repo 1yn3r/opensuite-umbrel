@@ -18,6 +18,8 @@ The build identifier is a UTC timestamp in the form `YYYYMMDD-HHMMSS`, for examp
 
 The permanent links use `/releases/latest/download/<asset>` and always serve the newest release. Check the [GitHub releases page](https://github.com/open-web-security/open-suite/releases/latest) to see which tag the link currently points at before you download.
 
+Settings > Suite > Updates > **Check for updates** asks the project's own GitHub release for the newest build for your computer and compares it with the version you are running. Choose the **Stable** channel for full releases or **Early Adopter** to include pre-releases. When a newer build exists, **Download verified update** fetches its file and checks its SHA-256 against both the digest published with the release asset and the release's `SHA256SUMS` file. The file is kept only if both checks agree. It is saved under `~/.opensuite/updates/` and is never applied while the program is running; follow the steps below to install it. The updater reads only from `github.com/open-web-security/open-suite`, so a file handed to you elsewhere is never trusted.
+
 ### Linux AppImage
 
 Download the new `opensuite-x86_64.appimage` over the old one, mark it executable again if your file manager does not keep the bit, and run the new file. The asset keeps a fixed name, so the permanent link always gives you the newest build. A copy of the old AppImage that is already running keeps running from its own file; restart it to use the new build.
